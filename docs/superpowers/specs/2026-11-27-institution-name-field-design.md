@@ -17,6 +17,10 @@ database, admin table and CSV export.
   are rejected. Maximum length is **150 characters**.
 - The value is stored in the database and shown in the admin table and CSV
   export. It is also included in the admin search.
+- **Children (Boys/Girls) and Campus (Brothers/Sisters) are optional**: blank
+  values are stored as 0. They keep their subtotal rows but no longer carry a
+  required indicator.
+- The section heading "Church attendance" is renamed to **"Membership"**.
 - Server-side validation is authoritative; browser constraints are fast feedback.
 
 ## Data model
@@ -26,6 +30,10 @@ Add one column to `attendance_reports`, immediately after `division`:
 | Column | Type | Notes |
 | --- | --- | --- |
 | `institution_name` | `VARCHAR(150) NOT NULL` | trimmed, letters and spaces only, max 150 |
+
+Children and Campus columns stay `INT NOT NULL`; blank submissions are written
+as `0` by `validate()`, exactly as for the existing optional Online fields. No
+column-type change is required for making them optional.
 
 `CREATE_TABLE_SQL` is updated for fresh installations. `init_db()` keeps its
 log-and-continue behaviour and gains an idempotent step: inspect
@@ -40,8 +48,11 @@ the migration safe if rows appear later. All inserts supply the column explicitl
 - Introduce a text-field concept alongside the existing `SELECT_FIELDS`:
   `institution_name` joins `SELECT_FIELDS` in `ALL_FIELDS`, so the generated
   `INSERT_SQL` and placeholder count pick it up automatically.
-- `validate()` keeps hierarchy validation and integer handling unchanged. Add a
-  dedicated check for `institution_name`:
+- `validate()` keeps hierarchy validation and integer handling unchanged, except
+  that `children_boys` and `children_girls` join `campus_brothers`,
+  `campus_sisters`, `online_male` and `online_female` in
+  `OPTIONAL_INTEGER_FIELDS` (blank → 0). Add a dedicated check for
+  `institution_name`:
   - reject missing, empty or whitespace-only values ("This field is required.");
   - reject values longer than 150 characters after trimming;
   - reject anything not matching `^[A-Za-z ]+$` after trimming;
@@ -58,10 +69,13 @@ the migration safe if rows appear later. All inserts supply the column explicitl
   `name="institution_name"`, with the standard `data-field`, `aria-describedby`
   and `.error-text` markup.
 - `static/app.js`: add `institution_name` to the text/required field lists so
-  inline validation and the progress counter include it. Progress becomes
-  **0 / 8** (zone, region, division, institution_name, total_pastors,
-  total_workers, children_boys, children_girls). Initial server-rendered markup
-  must also read `0 / 8`.
+  inline validation and the progress counter include it. Move `children_boys`
+  and `children_girls` into the optional list alongside Campus and Online.
+  Progress becomes **0 / 6** (zone, region, division, institution_name,
+  total_pastors, total_workers). Initial server-rendered markup must also read
+  `0 / 6`.
+- Change the stage heading "Church attendance" to "Membership"; keep the stage
+  number and `aria-labelledby` wiring.
 - Attendance totals, cascading selects, submit progress bar and reset behaviour
   are unchanged. Inline error copy matches the server rule.
 
@@ -84,11 +98,14 @@ Following the repository's RED → GREEN practice:
    whitespace-only input, and values over 150 characters, all keyed by
    `institution_name`.
 3. Rendered form contains the labelled input with `pattern="[A-Za-z ]+"`,
-   `maxlength="150"` and progress `0 / 8`.
-4. `INSERT_SQL` placeholder count equals `len(ALL_FIELDS) + 1` with the new field.
-5. Migration adds `institution_name` when missing and issues no ALTER when
+   `maxlength="150"` and progress `0 / 6`; it has the "Membership" heading and
+   no "Church attendance" text.
+4. Children and Campus values may be blank and default to zero; the remaining
+   required fields are still enforced.
+5. `INSERT_SQL` placeholder count equals `len(ALL_FIELDS) + 1` with the new field.
+6. Migration adds `institution_name` when missing and issues no ALTER when
    present (mocked connection, no live writes during tests).
-6. CSV headers/data columns are 14 and include the institution value; admin
+7. CSV headers/data columns are 14 and include the institution value; admin
    reports page shows it and search matches it.
 
 ## Verification
@@ -99,8 +116,8 @@ Following the repository's RED → GREEN practice:
 3. Live `POST /submit` with `institution_name="Alpha University"` returns 201,
    stores the trimmed value, then the temporary row is deleted.
 4. Browser check at `http://127.0.0.1:8080/`: field present after Division,
-   digits/symbols rejected client-side, `0 / 8` progress, no console errors and
-   no horizontal overflow.
+   digits/symbols rejected client-side, `0 / 6` progress, "Membership" heading,
+   no console errors and no horizontal overflow.
 5. Spec, plan and ledger updated and committed.
 
 ## Out of scope
