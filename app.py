@@ -76,17 +76,10 @@ CREATE TABLE IF NOT EXISTS attendance_reports (
     zone            VARCHAR(120) NOT NULL,
     region          VARCHAR(120) NOT NULL,
     division        VARCHAR(120) NOT NULL,
-    total_locations INT NOT NULL,
     total_pastors   INT NOT NULL,
     total_workers   INT NOT NULL,
-    adults_male     INT NOT NULL,
-    adults_female   INT NOT NULL,
-    youths_male     INT NOT NULL,
-    youths_female   INT NOT NULL,
-    ypf_male        INT NOT NULL,
-    ypf_female      INT NOT NULL,
-    campus_male     INT NOT NULL,
-    campus_female   INT NOT NULL,
+    campus_brothers INT NOT NULL DEFAULT 0,
+    campus_sisters  INT NOT NULL DEFAULT 0,
     children_boys   INT NOT NULL,
     children_girls  INT NOT NULL,
     online_male     INT NOT NULL DEFAULT 0,
@@ -143,6 +136,23 @@ def init_db():
                     cursor.execute(
                         f"ALTER TABLE attendance_reports "
                         f"ADD COLUMN {column} INT NOT NULL DEFAULT 0"
+                    )
+            for column in (
+                "total_locations", "adults_male", "adults_female",
+                "youths_male", "youths_female", "ypf_male", "ypf_female",
+            ):
+                if column in existing_columns:
+                    cursor.execute(
+                        f"ALTER TABLE attendance_reports DROP COLUMN {column}"
+                    )
+            for old, new in (
+                ("campus_male", "campus_brothers"),
+                ("campus_female", "campus_sisters"),
+            ):
+                if old in existing_columns and new not in existing_columns:
+                    cursor.execute(
+                        f"ALTER TABLE attendance_reports CHANGE COLUMN {old} {new} "
+                        "INT NOT NULL DEFAULT 0"
                     )
             connection.commit()
             cursor.close()
