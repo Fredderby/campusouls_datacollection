@@ -114,6 +114,12 @@ document.addEventListener("DOMContentLoaded", () => {
     updateProgress();
   });
 
+  divisionSelect.addEventListener("change", () => {
+    clearFieldError("division");
+    hideBanner();
+    refreshLiveUi();
+  });
+
   /* ---------- live totals ---------- */
   function numberValue(id) {
     const raw = document.getElementById(id).value.trim();
@@ -153,7 +159,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   form.addEventListener("input", (event) => {
-    if (event.target.type === "number") {
+    if (event.target.type === "number" || event.target.type === "text") {
       clearFieldError(event.target.name);
       refreshLiveUi();
     }
