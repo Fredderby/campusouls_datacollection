@@ -79,6 +79,7 @@ CREATE TABLE IF NOT EXISTS attendance_reports (
     zone            VARCHAR(120) NOT NULL,
     region          VARCHAR(120) NOT NULL,
     division        VARCHAR(120) NOT NULL,
+    institution_name VARCHAR(150) NOT NULL,
     total_pastors   INT NOT NULL,
     total_workers   INT NOT NULL,
     campus_brothers INT NOT NULL DEFAULT 0,
@@ -140,6 +141,11 @@ def init_db():
                         f"ALTER TABLE attendance_reports "
                         f"ADD COLUMN {column} INT NOT NULL DEFAULT 0"
                     )
+            if "institution_name" not in existing_columns:
+                cursor.execute(
+                    "ALTER TABLE attendance_reports "
+                    "ADD COLUMN institution_name VARCHAR(150) NOT NULL DEFAULT ''"
+                )
             for column in (
                 "total_locations", "adults_male", "adults_female",
                 "youths_male", "youths_female", "ypf_male", "ypf_female",

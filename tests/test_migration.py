@@ -13,9 +13,10 @@ LEGACY_COLUMNS = {
 }
 
 CURRENT_COLUMNS = {
-    "id", "zone", "region", "division", "total_pastors", "total_workers",
-    "campus_brothers", "campus_sisters", "children_boys", "children_girls",
-    "online_male", "online_female", "reporting_date", "submitted_at",
+    "id", "zone", "region", "division", "institution_name", "total_pastors",
+    "total_workers", "campus_brothers", "campus_sisters", "children_boys",
+    "children_girls", "online_male", "online_female", "reporting_date",
+    "submitted_at",
 }
 
 
@@ -49,6 +50,17 @@ class MigrationTests(unittest.TestCase):
             any("CHANGE COLUMN campus_female campus_sisters" in s for s in statements)
         )
         connection.commit.assert_called_once()
+
+    def test_migration_adds_institution_name_when_missing(self):
+        connection, cursor = connection_for(CURRENT_COLUMNS - {"institution_name"})
+
+        with patch.object(attendance_app, "get_connection", return_value=connection):
+            attendance_app.init_db()
+
+        statements = [call.args[0] for call in cursor.execute.call_args_list]
+        self.assertTrue(
+            any("ADD COLUMN institution_name VARCHAR(150)" in s for s in statements)
+        )
 
     def test_migration_is_noop_when_schema_is_current(self):
         connection, cursor = connection_for(CURRENT_COLUMNS)
