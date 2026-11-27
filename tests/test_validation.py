@@ -6,7 +6,8 @@ import app as attendance_app
 REQUIRED_SELECTS = ("zone", "region", "division")
 REQUIRED_INTEGERS = (
     "total_pastors",
-    "total_workers",
+    "workers_brothers",
+    "workers_sisters",
 )
 OPTIONAL_INTEGERS = (
     "campus_brothers",
@@ -104,10 +105,10 @@ class ValidationTests(unittest.TestCase):
 
                 self.assertIn(name, errors)
 
-    def test_rendered_form_shows_six_required_fields(self):
+    def test_rendered_form_shows_seven_required_fields(self):
         html = attendance_app.app.test_client().get("/").get_data(as_text=True)
 
-        self.assertIn("0 / 6", html)
+        self.assertIn("0 / 7", html)
         self.assertNotIn(
             '<span class="online-title">Online attendees <span class="req"',
             html,
@@ -144,6 +145,15 @@ class ValidationTests(unittest.TestCase):
         self.assertEqual(errors, {})
         self.assertNotIn("campus_male", values)
         self.assertNotIn("campus_female", values)
+
+    def test_rendered_form_has_separate_workers_fields(self):
+        html = attendance_app.app.test_client().get("/").get_data(as_text=True)
+
+        self.assertIn('name="workers_brothers"', html)
+        self.assertIn('name="workers_sisters"', html)
+        self.assertNotIn('name="total_workers"', html)
+        self.assertIn("Church workers", html)
+        self.assertNotIn("Brothers and sisters", html)
 
     def test_rendered_form_has_institution_name_input(self):
         html = attendance_app.app.test_client().get("/").get_data(as_text=True)

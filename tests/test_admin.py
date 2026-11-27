@@ -24,7 +24,8 @@ SAMPLE_ROW = {
     "reporting_date": "2026-11-29",
     "submitted_at": "2026-11-26 18:00:00",
     "total_pastors": 3,
-    "total_workers": 8,
+    "workers_brothers": 5,
+    "workers_sisters": 3,
     "campus_brothers": 0,
     "campus_sisters": 0,
     "children_boys": 6,
@@ -190,7 +191,7 @@ class AdminAuthTests(unittest.TestCase):
 
         rows = list(csv.reader(io.StringIO(text)))
         self.assertEqual(len(rows), 2)
-        self.assertEqual(len(rows[0]), 14)
+        self.assertEqual(len(rows[0]), 15)
         self.assertEqual(len(rows[0]), len(rows[1]))
         self.assertIn("institution_name", rows[0])
         self.assertEqual(rows[1][3], "Alpha University")
@@ -232,7 +233,7 @@ class AdminAuthTests(unittest.TestCase):
             text = self.client.get("/admin/export.csv").get_data(as_text=True)
 
         rows = list(csv.reader(io.StringIO(text)))
-        self.assertEqual(len(rows[0]), 14)
+        self.assertEqual(len(rows[0]), 15)
         self.assertIn("campus_brothers", rows[0])
         self.assertIn("campus_sisters", rows[0])
         for name in ("campus_male", "campus_female", "total_locations", "adults_male"):

@@ -51,7 +51,8 @@ DB_CONFIG = {
 
 INTEGER_FIELDS = (
     "total_pastors",
-    "total_workers",
+    "workers_brothers",
+    "workers_sisters",
     "campus_brothers",
     "campus_sisters",
     "children_boys",
@@ -81,7 +82,8 @@ CREATE TABLE IF NOT EXISTS attendance_reports (
     division        VARCHAR(120) NOT NULL,
     institution_name VARCHAR(150) NOT NULL,
     total_pastors   INT NOT NULL,
-    total_workers   INT NOT NULL,
+    workers_brothers INT NOT NULL DEFAULT 0,
+    workers_sisters  INT NOT NULL DEFAULT 0,
     campus_brothers INT NOT NULL DEFAULT 0,
     campus_sisters  INT NOT NULL DEFAULT 0,
     children_boys   INT NOT NULL,
@@ -145,6 +147,16 @@ def init_db():
                 cursor.execute(
                     "ALTER TABLE attendance_reports "
                     "ADD COLUMN institution_name VARCHAR(150) NOT NULL DEFAULT ''"
+                )
+            for column in ("workers_brothers", "workers_sisters"):
+                if column not in existing_columns:
+                    cursor.execute(
+                        f"ALTER TABLE attendance_reports "
+                        f"ADD COLUMN {column} INT NOT NULL DEFAULT 0"
+                    )
+            if "total_workers" in existing_columns:
+                cursor.execute(
+                    "ALTER TABLE attendance_reports DROP COLUMN total_workers"
                 )
             for column in (
                 "total_locations", "adults_male", "adults_female",
@@ -308,7 +320,7 @@ def submit():
 REPORT_COLUMNS = (
     "id", "zone", "region", "division", "institution_name",
     "reporting_date", "submitted_at",
-    "total_pastors", "total_workers",
+    "total_pastors", "workers_brothers", "workers_sisters",
     "campus_brothers", "campus_sisters",
     "children_boys", "children_girls", "online_male", "online_female",
 )
@@ -316,7 +328,7 @@ REPORT_COLUMNS = (
 CSV_HEADERS = (
     "zone", "region", "division", "institution_name",
     "reporting_date", "submitted_at",
-    "pastors", "workers",
+    "pastors", "workers_brothers", "workers_sisters",
     "campus_brothers", "campus_sisters",
     "children_boys", "children_girls", "online_male", "online_female",
 )

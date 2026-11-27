@@ -14,9 +14,9 @@ LEGACY_COLUMNS = {
 
 CURRENT_COLUMNS = {
     "id", "zone", "region", "division", "institution_name", "total_pastors",
-    "total_workers", "campus_brothers", "campus_sisters", "children_boys",
-    "children_girls", "online_male", "online_female", "reporting_date",
-    "submitted_at",
+    "workers_brothers", "workers_sisters", "campus_brothers", "campus_sisters",
+    "children_boys", "children_girls", "online_male", "online_female",
+    "reporting_date", "submitted_at",
 }
 
 
@@ -50,6 +50,23 @@ class MigrationTests(unittest.TestCase):
             any("CHANGE COLUMN campus_female campus_sisters" in s for s in statements)
         )
         connection.commit.assert_called_once()
+
+    def test_migration_splits_total_workers_into_brothers_and_sisters(self):
+        connection, cursor = connection_for(LEGACY_COLUMNS)
+
+        with patch.object(attendance_app, "get_connection", return_value=connection):
+            attendance_app.init_db()
+
+        statements = [call.args[0] for call in cursor.execute.call_args_list]
+        self.assertTrue(
+            any("ADD COLUMN workers_brothers" in s for s in statements)
+        )
+        self.assertTrue(
+            any("ADD COLUMN workers_sisters" in s for s in statements)
+        )
+        self.assertTrue(
+            any("DROP COLUMN total_workers" in s for s in statements)
+        )
 
     def test_migration_adds_institution_name_when_missing(self):
         connection, cursor = connection_for(CURRENT_COLUMNS - {"institution_name"})

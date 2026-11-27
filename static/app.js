@@ -18,7 +18,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const SELECT_FIELDS = ["zone", "region", "division"];
   const REQUIRED_TEXT_FIELDS = [...SELECT_FIELDS, "institution_name"];
   const INTEGER_FIELDS = [
-    "total_pastors", "total_workers",
+    "total_pastors", "workers_brothers", "workers_sisters",
     "campus_brothers", "campus_sisters",
     "children_boys", "children_girls",
     "online_male", "online_female",
