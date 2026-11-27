@@ -661,6 +661,8 @@ select:disabled {
   .totals { grid-template-columns: minmax(0, 1fr); gap: var(--space-sm); }
   .actions { flex-direction: column-reverse; align-items: stretch; }
   .btn { width: 100%; }
+  /* 16px prevents mobile Safari from zooming the page on input focus. */
+  input[type="number"], input[type="text"], select, .btn { font-size: 1rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {

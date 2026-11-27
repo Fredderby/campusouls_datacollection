@@ -261,6 +261,17 @@ class AdminPagesTests(unittest.TestCase):
         self.assertIn(b"Reports", response.data)
         self.assertIn(b"Defaulters", response.data)
 
+    def test_reports_table_cells_have_mobile_labels(self):
+        with patch.object(attendance_app, "fetch_reports", return_value=[SAMPLE_ROW]):
+            html = self.client.get("/admin").get_data(as_text=True)
+
+        for label in (
+            "Zone", "Region", "Division", "Institution", "Date",
+            "In person", "Online", "Grand total", "Submitted", "Actions",
+        ):
+            with self.subTest(label=label):
+                self.assertIn(f'data-label="{label}"', html)
+
     def test_reports_tab_surfaces_database_failure(self):
         with patch.object(attendance_app, "fetch_reports", side_effect=RuntimeError("offline")):
             response = self.client.get("/admin")
@@ -275,8 +286,8 @@ class AdminPagesTests(unittest.TestCase):
             response = self.client.get("/admin")
 
         html = response.get_data(as_text=True)
-        self.assertIn('<td class="numeric">213</td>', html)
-        self.assertIn('<td class="numeric total">216</td>', html)
+        self.assertIn('<td class="numeric" data-label="In person">213</td>', html)
+        self.assertIn('<td class="numeric total" data-label="Grand total">216</td>', html)
         self.assertNotIn("64", html)
 
     def test_defaulters_tab_walks_the_whole_hierarchy(self):

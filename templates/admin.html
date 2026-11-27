@@ -78,16 +78,16 @@
               {% set in_person = row['children_boys'] + row['children_girls'] + row['campus_brothers'] + row['campus_sisters'] %}
               {% set online = row['online_male'] + row['online_female'] %}
               <tr>
-                <td>{{ row['zone'] }}</td>
-                <td>{{ row['region'] }}</td>
-                <td><strong>{{ row['division'] }}</strong></td>
-                <td>{{ row['institution_name'] }}</td>
-                <td>{{ row['reporting_date'] }}</td>
-                <td class="numeric">{{ in_person }}</td>
-                <td class="numeric">{{ online }}</td>
-                <td class="numeric total">{{ in_person + online }}</td>
-                <td>{{ row['submitted_at'] }}</td>
-                <td class="actions">
+                <td data-label="Zone">{{ row['zone'] }}</td>
+                <td data-label="Region">{{ row['region'] }}</td>
+                <td data-label="Division"><strong>{{ row['division'] }}</strong></td>
+                <td data-label="Institution">{{ row['institution_name'] }}</td>
+                <td data-label="Date">{{ row['reporting_date'] }}</td>
+                <td class="numeric" data-label="In person">{{ in_person }}</td>
+                <td class="numeric" data-label="Online">{{ online }}</td>
+                <td class="numeric total" data-label="Grand total">{{ in_person + online }}</td>
+                <td data-label="Submitted">{{ row['submitted_at'] }}</td>
+                <td class="actions" data-label="Actions">
                   <button type="button" class="admin-btn admin-btn-danger delete-trigger" data-delete-action="{{ url_for('admin_delete_report', report_id=row['id']) }}" data-delete-label="{{ row['division'] }}" aria-haspopup="dialog">Delete</button>
                 </td>
               </tr>

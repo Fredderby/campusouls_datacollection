@@ -360,4 +360,38 @@ body.admin-page {
   .admin-panel { padding: var(--space-md); }
   .admin-search input { width: 100%; }
   .admin-tools { width: 100%; }
+  /* Stack the reports table into labelled cards so no sideways scrolling is needed. */
+  .admin-table-wrap { overflow: visible; border: 0; }
+  .admin-table, .admin-table tbody, .admin-table tr, .admin-table td { display: block; width: 100%; }
+  .admin-table thead { display: none; }
+  .admin-table tr {
+    margin-bottom: var(--space-sm);
+    padding: var(--space-sm);
+    background: var(--color-paper);
+    border: 1px solid var(--color-rule-2);
+    border-radius: var(--radius-input);
+  }
+  .admin-table td {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-sm);
+    padding: var(--space-2xs) 0;
+    border-bottom: 0;
+    white-space: normal;
+    text-align: right;
+  }
+  .admin-table td::before {
+    content: attr(data-label);
+    flex: 0 0 auto;
+    color: var(--color-muted);
+    font-size: var(--text-xs);
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    text-align: left;
+  }
+  .admin-table td.actions { flex-direction: column; align-items: stretch; text-align: left; }
+  .admin-table td.actions::before { text-align: left; }
+  .admin-table .admin-btn { width: 100%; }
+  .admin-search input, .admin-btn { font-size: 1rem; }
 }
