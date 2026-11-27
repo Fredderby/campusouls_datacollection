@@ -3,7 +3,7 @@ services:
     image: mysql:8.0
     restart: unless-stopped
     environment:
-      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-souls_root_password}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-campussouls_root_password}
       MYSQL_DATABASE: ${DB_NAME}
       MYSQL_USER: ${DB_USER}
       MYSQL_PASSWORD: ${DB_PASSWORD}
@@ -22,13 +22,13 @@ services:
     env_file:
       - .env
     environment:
-      PORT: "3003"
+      PORT: "8080"
       # Uses the values from .env. Falls back to the bundled db service only
       # when DB_HOST/DB_PORT are not set.
       DB_HOST: ${DB_HOST:-db}
       DB_PORT: ${DB_PORT:-3306}
     ports:
-      - "3003:3003"
+      - "8080:8080"
     depends_on:
       db:
         condition: service_healthy

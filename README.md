@@ -13,31 +13,31 @@ pip install -r requirements.txt
 python app.py
 ```
 
-Open <http://127.0.0.1:5001> (the app reads `PORT` from `.env`; port 5000 may be used by another app).
+Open <http://127.0.0.1:8080> (the app reads `PORT` from `.env`; it defaults to 8080).
 
 The `attendance_reports` table is created automatically on startup. Any pre-existing
 legacy `submissions` table is left untouched. If the database is unreachable, the app
 still starts and shows a friendly message when a report is submitted.
 
-## Docker (port 3003)
+## Docker (port 8080)
 
 ```powershell
 docker compose up --build
 ```
 
-Open <http://127.0.0.1:3003>. Compose starts MySQL 8 and the Flask app together:
+Open <http://127.0.0.1:8080>. Compose starts MySQL 8 and the Flask app together:
 
 - `db` uses `DB_NAME`, `DB_USER` and `DB_PASSWORD` from `.env`, stores data in the
   `db_data` volume, and is health-checked before the app starts.
-- `web` runs Gunicorn on container port 3003, mapped to host port 3003.
-- `MYSQL_ROOT_PASSWORD` is optional; Compose defaults it to `souls_root_password`.
+- `web` runs Gunicorn on container port 8080, mapped to host port 8080.
+- `MYSQL_ROOT_PASSWORD` is optional; Compose defaults it to `campussouls_root_password`.
 
 `.dockerignore` keeps `.env` out of the image — credentials reach the container only
 through Compose. To stop and keep the data: `docker compose down`. To wipe the database
 as well: `docker compose down -v`.
 
-**Important:** do not run `souls-web` as a standalone `docker run` container with
-`DB_HOST=db`. The name `db` is a Compose service on the private `souls_default` network;
+**Important:** do not run `campussouls-web` as a standalone `docker run` container with
+`DB_HOST=db`. The name `db` is a Compose service on the private `campussouls_default` network;
 outside Compose it cannot be resolved and submissions fail with
 `Unknown MySQL server host 'db'`. Always start the stack from this folder with
 `docker compose up --build`, then confirm both services are up with `docker compose ps`.
@@ -94,5 +94,5 @@ other submission for the reporting date.
 - `templates/admin_login.html`, `templates/admin.html` — admin login and report tables
 - `static/admin.css` — admin-only styling
 - `static/admin.js` — delete confirmation dialog behaviour
-- `Dockerfile`, `docker-compose.yml`, `.dockerignore` — container setup on port 3003
+- `Dockerfile`, `docker-compose.yml`, `.dockerignore` - container setup on port 8080
 - `tests/` — validation and admin tests (`python -m unittest discover -s tests`)

@@ -574,4 +574,4 @@ def admin_export():
 init_db()
 
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=int(os.getenv("PORT") or 5000), debug=True)
+    app.run(host="0.0.0.0", port=int(os.getenv("PORT") or 8080), debug=True)
