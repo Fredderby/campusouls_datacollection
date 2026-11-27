@@ -7,12 +7,12 @@ REQUIRED_SELECTS = ("zone", "region", "division")
 REQUIRED_INTEGERS = (
     "total_pastors",
     "total_workers",
-    "children_boys",
-    "children_girls",
 )
 OPTIONAL_INTEGERS = (
     "campus_brothers",
     "campus_sisters",
+    "children_boys",
+    "children_girls",
     "online_male",
     "online_female",
 )
@@ -23,6 +23,7 @@ def required_payload():
         "zone": "Greater Accra Zone",
         "region": "Kasoa",
         "division": "Weija",
+        "institution_name": "Alpha University",
     }
     payload.update({name: "1" for name in REQUIRED_INTEGERS})
     return payload
@@ -63,6 +64,35 @@ class ValidationTests(unittest.TestCase):
         self.assertEqual(errors, {})
         self.assertNotIn("campus_male", values)
         self.assertNotIn("campus_female", values)
+
+    def test_institution_name_accepts_letters_and_spaces(self):
+        payload = required_payload()
+        payload["institution_name"] = "  Alpha University  "
+
+        values, errors = attendance_app.validate(payload)
+
+        self.assertEqual(errors, {})
+        self.assertEqual(values["institution_name"], "Alpha University")
+
+    def test_institution_name_rejects_numbers_and_symbols(self):
+        for value in ("Alpha2", "Alpha-University", "St. John's", "Alpha_University"):
+            with self.subTest(value=value):
+                payload = required_payload()
+                payload["institution_name"] = value
+
+                _, errors = attendance_app.validate(payload)
+
+                self.assertIn("institution_name", errors)
+
+    def test_institution_name_rejects_empty_and_too_long(self):
+        for value in ("", "   ", "A" * 151):
+            with self.subTest(value=value):
+                payload = required_payload()
+                payload["institution_name"] = value
+
+                _, errors = attendance_app.validate(payload)
+
+                self.assertIn("institution_name", errors)
 
     def test_every_required_field_is_still_enforced(self):
         for name in REQUIRED_SELECTS + REQUIRED_INTEGERS:

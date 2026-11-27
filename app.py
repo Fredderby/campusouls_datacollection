@@ -61,13 +61,16 @@ INTEGER_FIELDS = (
 )
 
 SELECT_FIELDS = ("zone", "region", "division")
+TEXT_FIELDS = SELECT_FIELDS + ("institution_name",)
 OPTIONAL_INTEGER_FIELDS = (
     "campus_brothers",
     "campus_sisters",
+    "children_boys",
+    "children_girls",
     "online_male",
     "online_female",
 )
-ALL_FIELDS = SELECT_FIELDS + INTEGER_FIELDS
+ALL_FIELDS = TEXT_FIELDS + INTEGER_FIELDS
 LEGACY_IGNORED_FIELDS = {"campus_male", "campus_female"}
 
 CREATE_TABLE_SQL = """
@@ -203,6 +206,16 @@ def validate(payload):
     for key in SELECT_FIELDS:
         if key not in errors:
             values[key] = {"zone": zone, "region": region, "division": division}[key]
+
+    institution_raw = str(payload.get("institution_name") or "").strip()
+    if not institution_raw:
+        errors["institution_name"] = "This field is required."
+    elif len(institution_raw) > 150:
+        errors["institution_name"] = "Use 150 characters or fewer."
+    elif not re.fullmatch(r"[A-Za-z ]+", institution_raw):
+        errors["institution_name"] = "Use letters and spaces only."
+    else:
+        values["institution_name"] = institution_raw
 
     for key in INTEGER_FIELDS:
         raw = str(payload.get(key) or "").strip()
