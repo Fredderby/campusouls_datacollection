@@ -306,14 +306,16 @@ def submit():
 # ---------- Admin area ----------
 
 REPORT_COLUMNS = (
-    "id", "zone", "region", "division", "reporting_date", "submitted_at",
+    "id", "zone", "region", "division", "institution_name",
+    "reporting_date", "submitted_at",
     "total_pastors", "total_workers",
     "campus_brothers", "campus_sisters",
     "children_boys", "children_girls", "online_male", "online_female",
 )
 
 CSV_HEADERS = (
-    "zone", "region", "division", "reporting_date", "submitted_at",
+    "zone", "region", "division", "institution_name",
+    "reporting_date", "submitted_at",
     "pastors", "workers",
     "campus_brothers", "campus_sisters",
     "children_boys", "children_girls", "online_male", "online_female",
@@ -372,8 +374,11 @@ def fetch_reports(query=""):
     if query:
         escaped = query.replace("!", "!!").replace("%", "!%").replace("_", "!_")
         like = f"%{escaped}%"
-        sql += " WHERE zone LIKE %s ESCAPE '!' OR region LIKE %s ESCAPE '!' OR division LIKE %s ESCAPE '!'"
-        params = (like, like, like)
+        sql += (
+            " WHERE zone LIKE %s ESCAPE '!' OR region LIKE %s ESCAPE '!' "
+            "OR division LIKE %s ESCAPE '!' OR institution_name LIKE %s ESCAPE '!'"
+        )
+        params = (like, like, like, like)
     sql += " ORDER BY submitted_at DESC, id DESC"
 
     connection = None

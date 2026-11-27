@@ -20,6 +20,7 @@ SAMPLE_ROW = {
     "zone": "Greater Accra Zone",
     "region": "Kasoa",
     "division": "Weija",
+    "institution_name": "Alpha University",
     "reporting_date": "2026-11-29",
     "submitted_at": "2026-11-26 18:00:00",
     "total_pastors": 3,
@@ -189,8 +190,10 @@ class AdminAuthTests(unittest.TestCase):
 
         rows = list(csv.reader(io.StringIO(text)))
         self.assertEqual(len(rows), 2)
-        self.assertEqual(len(rows[0]), 13)
+        self.assertEqual(len(rows[0]), 14)
         self.assertEqual(len(rows[0]), len(rows[1]))
+        self.assertIn("institution_name", rows[0])
+        self.assertEqual(rows[1][3], "Alpha University")
         self.assertEqual(rows[1][0], "Greater Accra Zone")
         self.assertEqual(rows[1][-1], "2")
 
@@ -229,7 +232,7 @@ class AdminAuthTests(unittest.TestCase):
             text = self.client.get("/admin/export.csv").get_data(as_text=True)
 
         rows = list(csv.reader(io.StringIO(text)))
-        self.assertEqual(len(rows[0]), 13)
+        self.assertEqual(len(rows[0]), 14)
         self.assertIn("campus_brothers", rows[0])
         self.assertIn("campus_sisters", rows[0])
         for name in ("campus_male", "campus_female", "total_locations", "adults_male"):
@@ -253,6 +256,7 @@ class AdminPagesTests(unittest.TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertIn(b"Weija", response.data)
+        self.assertIn(b"Alpha University", response.data)
         self.assertIn(b"Reports", response.data)
         self.assertIn(b"Defaulters", response.data)
 
@@ -328,7 +332,8 @@ class AdminPagesTests(unittest.TestCase):
             attendance_app.fetch_reports("100%_")
 
         self.assertIn("ESCAPE '!'", cursor.sql)
-        self.assertEqual(cursor.params, ("%100!%!_%",) * 3)
+        self.assertIn("institution_name LIKE", cursor.sql)
+        self.assertEqual(cursor.params, ("%100!%!_%",) * 4)
 
 
 class AdminDeleteTests(unittest.TestCase):
