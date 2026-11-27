@@ -66,7 +66,16 @@
                 <th scope="col">Division</th>
                 <th scope="col">Institution</th>
                 <th scope="col">Date</th>
+                <th scope="col" class="numeric">Pastors</th>
+                <th scope="col" class="numeric">Workers brothers</th>
+                <th scope="col" class="numeric">Workers sisters</th>
+                <th scope="col" class="numeric">Campus brothers</th>
+                <th scope="col" class="numeric">Campus sisters</th>
+                <th scope="col" class="numeric">Children boys</th>
+                <th scope="col" class="numeric">Children girls</th>
                 <th scope="col" class="numeric">In person</th>
+                <th scope="col" class="numeric">Online male</th>
+                <th scope="col" class="numeric">Online female</th>
                 <th scope="col" class="numeric">Online</th>
                 <th scope="col" class="numeric">Grand total</th>
                 <th scope="col">Submitted</th>
@@ -83,7 +92,16 @@
                 <td data-label="Division"><strong>{{ row['division'] }}</strong></td>
                 <td data-label="Institution">{{ row['institution_name'] }}</td>
                 <td data-label="Date">{{ row['reporting_date'] }}</td>
+                <td class="numeric" data-label="Pastors">{{ row['total_pastors'] }}</td>
+                <td class="numeric" data-label="Workers brothers">{{ row['workers_brothers'] }}</td>
+                <td class="numeric" data-label="Workers sisters">{{ row['workers_sisters'] }}</td>
+                <td class="numeric" data-label="Campus brothers">{{ row['campus_brothers'] }}</td>
+                <td class="numeric" data-label="Campus sisters">{{ row['campus_sisters'] }}</td>
+                <td class="numeric" data-label="Children boys">{{ row['children_boys'] }}</td>
+                <td class="numeric" data-label="Children girls">{{ row['children_girls'] }}</td>
                 <td class="numeric" data-label="In person">{{ in_person }}</td>
+                <td class="numeric" data-label="Online male">{{ row['online_male'] }}</td>
+                <td class="numeric" data-label="Online female">{{ row['online_female'] }}</td>
                 <td class="numeric" data-label="Online">{{ online }}</td>
                 <td class="numeric total" data-label="Grand total">{{ in_person + online }}</td>
                 <td data-label="Submitted">{{ row['submitted_at'] }}</td>

@@ -261,6 +261,29 @@ class AdminPagesTests(unittest.TestCase):
         self.assertIn(b"Reports", response.data)
         self.assertIn(b"Defaulters", response.data)
 
+    def test_reports_tab_shows_every_submitted_field(self):
+        values = {
+            "total_pastors": 31, "workers_brothers": 32, "workers_sisters": 33,
+            "campus_brothers": 34, "campus_sisters": 35,
+            "children_boys": 36, "children_girls": 37,
+            "online_male": 38, "online_female": 39,
+        }
+        row = dict(SAMPLE_ROW, **values)
+
+        with patch.object(attendance_app, "fetch_reports", return_value=[row]):
+            html = self.client.get("/admin").get_data(as_text=True)
+
+        for label in (
+            "Pastors", "Workers brothers", "Workers sisters",
+            "Campus brothers", "Campus sisters", "Children boys",
+            "Children girls", "Online male", "Online female",
+        ):
+            with self.subTest(label=label):
+                self.assertIn(f'data-label="{label}"', html)
+        for value in values.values():
+            with self.subTest(value=value):
+                self.assertIn(f">{value}<", html)
+
     def test_reports_table_cells_have_mobile_labels(self):
         with patch.object(attendance_app, "fetch_reports", return_value=[SAMPLE_ROW]):
             html = self.client.get("/admin").get_data(as_text=True)
