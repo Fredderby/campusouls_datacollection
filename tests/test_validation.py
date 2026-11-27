@@ -149,6 +149,7 @@ class ValidationTests(unittest.TestCase):
         html = attendance_app.app.test_client().get("/").get_data(as_text=True)
 
         self.assertIn("Name of Institution", html)
+        self.assertIn('data-field="institution_name"', html)
         self.assertIn('name="institution_name"', html)
         self.assertIn('pattern="[A-Za-z ]+"', html)
         self.assertIn('maxlength="150"', html)
