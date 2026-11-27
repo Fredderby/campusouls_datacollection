@@ -21,6 +21,9 @@ database, admin table and CSV export.
   values are stored as 0. They keep their subtotal rows but no longer carry a
   required indicator.
 - The section heading "Church attendance" is renamed to **"Membership"**.
+- **No visible inscription may state that any field is optional.** The word
+  "optional" and phrases like "may be left blank" must not appear in the rendered
+  form. Blank fields still default to zero; the UI simply does not advertise it.
 - Server-side validation is authoritative; browser constraints are fast feedback.
 
 ## Data model
@@ -76,6 +79,11 @@ the migration safe if rows appear later. All inserts supply the column explicitl
   `0 / 6`.
 - Change the stage heading "Church attendance" to "Membership"; keep the stage
   number and `aria-labelledby` wiring.
+- Rewrite helper copy so it never marks fields as optional: the rail note
+  becomes "Use 0 where the count is zero." and the Membership stage paragraph
+  becomes "Membership counts for {{ reporting_date }}. Use 0 where applicable."
+  No "(optional)" badges or required markers are added to Children, Campus or
+  Online inputs, and no other text states that a field is optional.
 - Attendance totals, cascading selects, submit progress bar and reset behaviour
   are unchanged. Inline error copy matches the server rule.
 
@@ -98,8 +106,8 @@ Following the repository's RED → GREEN practice:
    whitespace-only input, and values over 150 characters, all keyed by
    `institution_name`.
 3. Rendered form contains the labelled input with `pattern="[A-Za-z ]+"`,
-   `maxlength="150"` and progress `0 / 6`; it has the "Membership" heading and
-   no "Church attendance" text.
+   `maxlength="150"` and progress `0 / 6`; it has the "Membership" heading, no
+   "Church attendance" text, and no "optional" / "may be left blank" inscription.
 4. Children and Campus values may be blank and default to zero; the remaining
    required fields are still enforced.
 5. `INSERT_SQL` placeholder count equals `len(ALL_FIELDS) + 1` with the new field.
