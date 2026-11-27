@@ -22,17 +22,10 @@ SAMPLE_ROW = {
     "division": "Weija",
     "reporting_date": "2026-11-29",
     "submitted_at": "2026-11-26 18:00:00",
-    "total_locations": 2,
     "total_pastors": 3,
     "total_workers": 8,
-    "adults_male": 20,
-    "adults_female": 22,
-    "youths_male": 4,
-    "youths_female": 5,
-    "ypf_male": 0,
-    "ypf_female": 0,
-    "campus_male": 0,
-    "campus_female": 0,
+    "campus_brothers": 0,
+    "campus_sisters": 0,
     "children_boys": 6,
     "children_girls": 7,
     "online_male": 1,
@@ -196,6 +189,7 @@ class AdminAuthTests(unittest.TestCase):
 
         rows = list(csv.reader(io.StringIO(text)))
         self.assertEqual(len(rows), 2)
+        self.assertEqual(len(rows[0]), 13)
         self.assertEqual(len(rows[0]), len(rows[1]))
         self.assertEqual(rows[1][0], "Greater Accra Zone")
         self.assertEqual(rows[1][-1], "2")
@@ -205,13 +199,13 @@ class AdminAuthTests(unittest.TestCase):
             "/admin/login",
             data={"username": "admin", "password": "correct-horse"},
         )
-        hostile = dict(SAMPLE_ROW, zone="=1+1")
+        hostile = dict(SAMPLE_ROW, campus_brothers="=1+1")
 
         with patch.object(attendance_app, "fetch_reports", return_value=[hostile]):
             text = self.client.get("/admin/export.csv").get_data(as_text=True)
 
         rows = list(csv.reader(io.StringIO(text)))
-        self.assertEqual(rows[1][0], "'=1+1")
+        self.assertIn("'=1+1", rows[1])
 
     def test_export_reports_database_failure(self):
         self.client.post(
@@ -225,7 +219,7 @@ class AdminAuthTests(unittest.TestCase):
         self.assertEqual(response.status_code, 503)
         self.assertIn(b"Could not load reports", response.data)
 
-    def test_export_does_not_include_campus_columns(self):
+    def test_export_includes_campus_brothers_and_sisters(self):
         self.client.post(
             "/admin/login",
             data={"username": "admin", "password": "correct-horse"},
@@ -235,9 +229,11 @@ class AdminAuthTests(unittest.TestCase):
             text = self.client.get("/admin/export.csv").get_data(as_text=True)
 
         rows = list(csv.reader(io.StringIO(text)))
-        self.assertEqual(len(rows[0]), 18)
-        self.assertNotIn("campus_male", rows[0])
-        self.assertNotIn("campus_female", rows[0])
+        self.assertEqual(len(rows[0]), 13)
+        self.assertIn("campus_brothers", rows[0])
+        self.assertIn("campus_sisters", rows[0])
+        for name in ("campus_male", "campus_female", "total_locations", "adults_male"):
+            self.assertNotIn(name, rows[0])
 
 
 class AdminPagesTests(unittest.TestCase):
@@ -267,16 +263,16 @@ class AdminPagesTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertIn(b"Could not load reports", response.data)
 
-    def test_reports_tab_excludes_campus_from_totals(self):
-        row = dict(SAMPLE_ROW, campus_male=100, campus_female=100)
+    def test_reports_tab_includes_campus_in_person_total(self):
+        row = dict(SAMPLE_ROW, campus_brothers=100, campus_sisters=100)
 
         with patch.object(attendance_app, "fetch_reports", return_value=[row]):
             response = self.client.get("/admin")
 
         html = response.get_data(as_text=True)
-        self.assertIn('<td class="numeric">64</td>', html)
-        self.assertIn('<td class="numeric total">67</td>', html)
-        self.assertNotIn("264", html)
+        self.assertIn('<td class="numeric">213</td>', html)
+        self.assertIn('<td class="numeric total">216</td>', html)
+        self.assertNotIn("64", html)
 
     def test_defaulters_tab_walks_the_whole_hierarchy(self):
         with patch.object(attendance_app, "fetch_submitted_pairs", return_value=[]):

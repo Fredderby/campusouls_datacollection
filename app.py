@@ -288,17 +288,15 @@ def submit():
 
 REPORT_COLUMNS = (
     "id", "zone", "region", "division", "reporting_date", "submitted_at",
-    "total_locations", "total_pastors", "total_workers",
-    "adults_male", "adults_female", "youths_male", "youths_female",
-    "ypf_male", "ypf_female",
+    "total_pastors", "total_workers",
+    "campus_brothers", "campus_sisters",
     "children_boys", "children_girls", "online_male", "online_female",
 )
 
 CSV_HEADERS = (
     "zone", "region", "division", "reporting_date", "submitted_at",
-    "church_locations", "pastors", "workers",
-    "adults_male", "adults_female", "youths_male", "youths_female",
-    "ypf_male", "ypf_female",
+    "pastors", "workers",
+    "campus_brothers", "campus_sisters",
     "children_boys", "children_girls", "online_male", "online_female",
 )
 
