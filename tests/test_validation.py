@@ -5,19 +5,14 @@ import app as attendance_app
 
 REQUIRED_SELECTS = ("zone", "region", "division")
 REQUIRED_INTEGERS = (
-    "total_locations",
     "total_pastors",
     "total_workers",
-    "adults_male",
-    "adults_female",
-    "youths_male",
-    "youths_female",
     "children_boys",
     "children_girls",
 )
 OPTIONAL_INTEGERS = (
-    "ypf_male",
-    "ypf_female",
+    "campus_brothers",
+    "campus_sisters",
     "online_male",
     "online_female",
 )
@@ -46,11 +41,28 @@ class ValidationTests(unittest.TestCase):
 
     def test_optional_field_still_rejects_non_numeric_input(self):
         payload = required_payload()
-        payload["ypf_male"] = "twelve"
+        payload["campus_brothers"] = "twelve"
 
         _, errors = attendance_app.validate(payload)
 
-        self.assertIn("ypf_male", errors)
+        self.assertIn("campus_brothers", errors)
+
+    def test_removed_fields_are_rejected_as_unknown_extras(self):
+        for name in ("total_locations", "adults_male", "youths_female", "ypf_male"):
+            with self.subTest(field=name):
+                _, errors = attendance_app.validate(
+                    dict(required_payload(), **{name: "1"})
+                )
+                self.assertIn(name, errors)
+
+    def test_legacy_campus_keys_are_ignored(self):
+        payload = dict(required_payload(), campus_male="10", campus_female="20")
+
+        values, errors = attendance_app.validate(payload)
+
+        self.assertEqual(errors, {})
+        self.assertNotIn("campus_male", values)
+        self.assertNotIn("campus_female", values)
 
     def test_every_required_field_is_still_enforced(self):
         for name in REQUIRED_SELECTS + REQUIRED_INTEGERS:

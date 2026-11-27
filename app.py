@@ -50,15 +50,10 @@ DB_CONFIG = {
 }
 
 INTEGER_FIELDS = (
-    "total_locations",
     "total_pastors",
     "total_workers",
-    "adults_male",
-    "adults_female",
-    "youths_male",
-    "youths_female",
-    "ypf_male",
-    "ypf_female",
+    "campus_brothers",
+    "campus_sisters",
     "children_boys",
     "children_girls",
     "online_male",
@@ -67,8 +62,8 @@ INTEGER_FIELDS = (
 
 SELECT_FIELDS = ("zone", "region", "division")
 OPTIONAL_INTEGER_FIELDS = (
-    "ypf_male",
-    "ypf_female",
+    "campus_brothers",
+    "campus_sisters",
     "online_male",
     "online_female",
 )
@@ -103,18 +98,14 @@ CREATE TABLE IF NOT EXISTS attendance_reports (
 
 DELETE_REPORT_SQL = "DELETE FROM attendance_reports WHERE id = %s"
 
+INSERT_COLUMNS = ALL_FIELDS + ("reporting_date",)
 INSERT_SQL = """
-INSERT INTO attendance_reports (
-    zone, region, division,
-    total_locations, total_pastors, total_workers,
-    adults_male, adults_female,
-    youths_male, youths_female,
-    ypf_male, ypf_female,
-    campus_male, campus_female,
-    children_boys, children_girls,
-    online_male, online_female, reporting_date
-) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, 0, 0, %s, %s, %s, %s, %s)
-"""
+INSERT INTO attendance_reports ({columns})
+VALUES ({placeholders})
+""".format(
+    columns=", ".join(INSERT_COLUMNS),
+    placeholders=", ".join(["%s"] * len(INSERT_COLUMNS)),
+)
 
 
 def get_connection():
