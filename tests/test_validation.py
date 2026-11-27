@@ -104,10 +104,10 @@ class ValidationTests(unittest.TestCase):
 
                 self.assertIn(name, errors)
 
-    def test_rendered_form_shows_seven_required_fields(self):
+    def test_rendered_form_shows_six_required_fields(self):
         html = attendance_app.app.test_client().get("/").get_data(as_text=True)
 
-        self.assertIn("0 / 7", html)
+        self.assertIn("0 / 6", html)
         self.assertNotIn(
             '<span class="online-title">Online attendees <span class="req"',
             html,
@@ -144,6 +144,26 @@ class ValidationTests(unittest.TestCase):
         self.assertEqual(errors, {})
         self.assertNotIn("campus_male", values)
         self.assertNotIn("campus_female", values)
+
+    def test_rendered_form_has_institution_name_input(self):
+        html = attendance_app.app.test_client().get("/").get_data(as_text=True)
+
+        self.assertIn("Name of Institution", html)
+        self.assertIn('name="institution_name"', html)
+        self.assertIn('pattern="[A-Za-z ]+"', html)
+        self.assertIn('maxlength="150"', html)
+
+    def test_rendered_form_uses_membership_heading(self):
+        html = attendance_app.app.test_client().get("/").get_data(as_text=True)
+
+        self.assertIn("Membership", html)
+        self.assertNotIn("Church attendance", html)
+
+    def test_rendered_form_has_no_optional_inscription(self):
+        html = attendance_app.app.test_client().get("/").get_data(as_text=True).lower()
+
+        self.assertNotIn("optional", html)
+        self.assertNotIn("may be left blank", html)
 
     def test_rendered_form_has_campus_brothers_and_sisters(self):
         html = attendance_app.app.test_client().get("/").get_data(as_text=True)

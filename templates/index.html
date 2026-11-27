@@ -26,7 +26,7 @@
           </div>
 
           <div class="rail-progress" style="--i: 2">
-            <div class="progress-head"><span>Form completion</span><strong id="progressCount">0 / 7</strong></div>
+            <div class="progress-head"><span>Form completion</span><strong id="progressCount">0 / 6</strong></div>
             <div class="progress-track"><span id="progressBar"></span></div>
           </div>
 
@@ -36,7 +36,7 @@
             <div><span>Grand total</span><strong id="railGrand">0</strong></div>
           </div>
 
-          <p class="rail-note" style="--i: 4">Campus and Online are optional. Use 0 where the count is zero.</p>
+          <p class="rail-note" style="--i: 4">Use 0 where the count is zero.</p>
         </aside>
 
         <div class="content">
@@ -80,6 +80,12 @@
                     <p class="error-text" id="divisionError" aria-live="polite"></p>
                   </div>
                 </div>
+
+                <div class="field institution-field">
+                  <label for="institution_name">Name of Institution <span class="req" aria-label="required">*</span></label>
+                  <input id="institution_name" name="institution_name" type="text" required maxlength="150" pattern="[A-Za-z ]+" placeholder="e.g. Alpha University" aria-describedby="institution_nameError" />
+                  <p class="error-text" id="institution_nameError" aria-live="polite"></p>
+                </div>
               </section>
 
               <section class="stage" style="--i: 2" aria-labelledby="workforceHeading">
@@ -106,8 +112,8 @@
               <section class="stage" style="--i: 3" aria-labelledby="attendanceHeading">
                 <div class="stage-head">
                   <span class="stage-num">03</span>
-                  <h2 id="attendanceHeading">Church attendance</h2>
-                  <p>Member attendance for {{ reporting_date }}. Campus and Online may be left blank; use 0 where applicable.</p>
+                  <h2 id="attendanceHeading">Membership</h2>
+                  <p>Membership counts for {{ reporting_date }}. Use 0 where applicable.</p>
                 </div>
 
                 <div class="ledger" role="group" aria-label="Attendance by category and gender">

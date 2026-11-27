@@ -16,6 +16,7 @@ document.addEventListener("DOMContentLoaded", () => {
   let hierarchy = {};
 
   const SELECT_FIELDS = ["zone", "region", "division"];
+  const REQUIRED_TEXT_FIELDS = [...SELECT_FIELDS, "institution_name"];
   const INTEGER_FIELDS = [
     "total_pastors", "total_workers",
     "campus_brothers", "campus_sisters",
@@ -24,6 +25,7 @@ document.addEventListener("DOMContentLoaded", () => {
   ];
   const OPTIONAL_FIELDS = [
     "campus_brothers", "campus_sisters",
+    "children_boys", "children_girls",
     "online_male", "online_female",
   ];
   const REQUIRED_INTEGER_FIELDS = INTEGER_FIELDS.filter(
@@ -119,7 +121,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   function updateProgress() {
-    const names = [...SELECT_FIELDS, ...REQUIRED_INTEGER_FIELDS];
+    const names = [...REQUIRED_TEXT_FIELDS, ...REQUIRED_INTEGER_FIELDS];
     const filled = names.filter((name) => document.getElementById(name).value.trim() !== "").length;
     const count = names.length;
     document.getElementById("progressCount").textContent = `${filled} / ${count}`;
@@ -180,6 +182,17 @@ document.addEventListener("DOMContentLoaded", () => {
         Array.isArray(hierarchy[data.zone][data.region]) &&
         !hierarchy[data.zone][data.region].includes(data.division)) {
       errors.division = "Select a valid division for this region.";
+    }
+
+    const institution = document.getElementById("institution_name").value.trim();
+    if (!institution) {
+      errors.institution_name = "This field is required.";
+    } else if (institution.length > 150) {
+      errors.institution_name = "Use 150 characters or fewer.";
+    } else if (!/^[A-Za-z ]+$/.test(institution)) {
+      errors.institution_name = "Use letters and spaces only.";
+    } else {
+      data.institution_name = institution;
     }
 
     INTEGER_FIELDS.forEach((name) => {

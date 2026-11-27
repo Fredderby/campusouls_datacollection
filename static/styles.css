@@ -285,6 +285,7 @@ body {
 }
 
 .field-grid { display: grid; gap: var(--space-md); }
+.institution-field { margin-top: var(--space-md); }
 .field-grid.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .field { min-width: 0; }
 .field > label {
@@ -296,7 +297,7 @@ body {
 }
 .req { color: var(--color-accent); margin-left: 2px; }
 
-input[type="number"], select {
+input[type="number"], input[type="text"], select {
   width: 100%;
   height: var(--field-height);
   padding: 0 var(--space-sm);
@@ -314,10 +315,13 @@ input[type="number"], select {
 input::placeholder { color: var(--color-muted); opacity: 1; }
 @media (hover: hover) and (pointer: fine) {
   input[type="number"]:not(:disabled):hover,
+  input[type="text"]:not(:disabled):hover,
   select:not(:disabled):hover { background: var(--color-paper-2); }
 }
 input[type="number"]:focus-visible,
 input[type="number"]:active,
+input[type="text"]:focus-visible,
+input[type="text"]:active,
 select:focus-visible,
 select:active {
   outline-color: var(--color-focus);
