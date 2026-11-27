@@ -17,25 +17,21 @@ document.addEventListener("DOMContentLoaded", () => {
 
   const SELECT_FIELDS = ["zone", "region", "division"];
   const INTEGER_FIELDS = [
-    "total_locations", "total_pastors", "total_workers",
-    "adults_male", "adults_female",
-    "youths_male", "youths_female",
-    "ypf_male", "ypf_female",
+    "total_pastors", "total_workers",
+    "campus_brothers", "campus_sisters",
     "children_boys", "children_girls",
     "online_male", "online_female",
   ];
   const OPTIONAL_FIELDS = [
-    "ypf_male", "ypf_female",
+    "campus_brothers", "campus_sisters",
     "online_male", "online_female",
   ];
   const REQUIRED_INTEGER_FIELDS = INTEGER_FIELDS.filter(
     (name) => !OPTIONAL_FIELDS.includes(name)
   );
   const CATEGORY_ROWS = [
-    { prefix: "adults", male: "adults_male", female: "adults_female" },
-    { prefix: "youths", male: "youths_male", female: "youths_female" },
-    { prefix: "ypf", male: "ypf_male", female: "ypf_female" },
     { prefix: "children", male: "children_boys", female: "children_girls" },
+    { prefix: "campus", male: "campus_brothers", female: "campus_sisters" },
   ];
 
   /* ---------- dropdowns ---------- */

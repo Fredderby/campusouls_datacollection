@@ -74,10 +74,10 @@ class ValidationTests(unittest.TestCase):
 
                 self.assertIn(name, errors)
 
-    def test_rendered_form_shows_twelve_required_fields(self):
+    def test_rendered_form_shows_seven_required_fields(self):
         html = attendance_app.app.test_client().get("/").get_data(as_text=True)
 
-        self.assertIn("0 / 12", html)
+        self.assertIn("0 / 7", html)
         self.assertNotIn(
             '<span class="online-title">Online attendees <span class="req"',
             html,
@@ -92,14 +92,6 @@ class ValidationTests(unittest.TestCase):
         self.assertIn('class="submit-progress-track"', html)
         self.assertIn('class="submit-progress-fill"', html)
         self.assertIn('id="submitProgress" class="submit-progress" role="status" aria-label="Saving report" hidden', html)
-
-    def test_campus_exclusion_note_appears_before_location(self):
-        html = attendance_app.app.test_client().get("/").get_data(as_text=True)
-        note = "Campus workers and leaders are excluded from this form. Their reports are submitted separately."
-
-        self.assertIn('class="form-note"', html)
-        self.assertIn(note, html)
-        self.assertLess(html.index(note), html.index('id="locationHeading"'))
 
     def test_insert_sql_matches_the_payload_shape(self):
         self.assertEqual(
@@ -123,13 +115,22 @@ class ValidationTests(unittest.TestCase):
         self.assertNotIn("campus_male", values)
         self.assertNotIn("campus_female", values)
 
-    def test_rendered_form_has_no_campus_fields(self):
+    def test_rendered_form_has_campus_brothers_and_sisters(self):
         html = attendance_app.app.test_client().get("/").get_data(as_text=True)
 
+        self.assertIn('name="campus_brothers"', html)
+        self.assertIn('name="campus_sisters"', html)
         self.assertNotIn("campus_male", html)
         self.assertNotIn("campus_female", html)
-        self.assertNotIn('data-field="campus', html)
-        self.assertNotIn('data-subtotal="campus"', html)
+        self.assertNotIn("Campus workers and leaders are excluded", html)
+
+    def test_rendered_form_has_no_removed_fields(self):
+        html = attendance_app.app.test_client().get("/").get_data(as_text=True)
+
+        for name in ("total_locations", "adults_", "youths_", "ypf_"):
+            self.assertNotIn(name, html)
+        for label in ("Number of church Locations", ">Adults<", ">Youths<", ">YPF<"):
+            self.assertNotIn(label, html)
 
 
 if __name__ == "__main__":

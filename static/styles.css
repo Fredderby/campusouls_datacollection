@@ -249,16 +249,6 @@ body {
   padding: var(--space-md);
   background: var(--color-paper-2);
 }
-.form-note {
-  margin: 0;
-  padding: var(--space-sm) var(--space-md);
-  border: 1px solid var(--color-rule);
-  border-left: 3px solid var(--color-sky);
-  border-radius: var(--radius-input);
-  background: var(--color-sky-soft);
-  color: var(--color-ink-2);
-  font-size: var(--text-sm);
-}
 .stage {
   padding: var(--space-lg);
   background: var(--color-paper);

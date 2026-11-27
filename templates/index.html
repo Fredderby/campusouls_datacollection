@@ -26,7 +26,7 @@
           </div>
 
           <div class="rail-progress" style="--i: 2">
-            <div class="progress-head"><span>Form completion</span><strong id="progressCount">0 / 12</strong></div>
+            <div class="progress-head"><span>Form completion</span><strong id="progressCount">0 / 7</strong></div>
             <div class="progress-track"><span id="progressBar"></span></div>
           </div>
 
@@ -36,14 +36,12 @@
             <div><span>Grand total</span><strong id="railGrand">0</strong></div>
           </div>
 
-          <p class="rail-note" style="--i: 4">YPF and Online are optional. Use 0 where the count is zero.</p>
+          <p class="rail-note" style="--i: 4">Campus and Online are optional. Use 0 where the count is zero.</p>
         </aside>
 
         <div class="content">
           <form id="attendanceForm" novalidate>
             <div id="formBody">
-              <p class="form-note">Campus workers and leaders are excluded from this form. Their reports are submitted separately.</p>
-
               <section class="stage" style="--i: 1" aria-labelledby="locationHeading">
                 <div class="stage-head">
                   <span class="stage-num">01</span>
@@ -92,11 +90,6 @@
                 </div>
 
                 <div class="field-grid three">
-                  <div class="field" data-field="total_locations">
-                    <label for="total_locations">Number of church Locations <span class="req" aria-label="required">*</span></label>
-                    <input id="total_locations" name="total_locations" type="number" min="0" step="1" inputmode="numeric" placeholder="e.g. 6" aria-describedby="total_locationsError" />
-                    <p class="error-text" id="total_locationsError" aria-live="polite"></p>
-                  </div>
                   <div class="field" data-field="total_pastors">
                     <label for="total_pastors">Number of Pastors <span class="req" aria-label="required">*</span></label>
                     <input id="total_pastors" name="total_pastors" type="number" min="0" step="1" inputmode="numeric" placeholder="e.g. 12" aria-describedby="total_pastorsError" />
@@ -114,57 +107,12 @@
                 <div class="stage-head">
                   <span class="stage-num">03</span>
                   <h2 id="attendanceHeading">Church attendance</h2>
-                  <p>Member attendance for {{ reporting_date }}. YPF and Online may be left blank; use 0 where applicable.</p>
+                  <p>Member attendance for {{ reporting_date }}. Campus and Online may be left blank; use 0 where applicable.</p>
                 </div>
 
                 <div class="ledger" role="group" aria-label="Attendance by category and gender">
                   <div class="grid-head" aria-hidden="true">
                     <span>Category</span><span>Male</span><span>Female</span><span>Subtotal</span>
-                  </div>
-
-                  <div class="grid-row">
-                    <div class="category"><span class="dot" aria-hidden="true"></span>Adults</div>
-                    <div class="field compact" data-field="adults_male" data-label="Male">
-                      <label class="sr-only" for="adults_male">Adults, male</label>
-                      <input id="adults_male" name="adults_male" type="number" min="0" step="1" inputmode="numeric" placeholder="0" aria-describedby="adults_maleError" />
-                      <p class="error-text" id="adults_maleError" aria-live="polite"></p>
-                    </div>
-                    <div class="field compact" data-field="adults_female" data-label="Female">
-                      <label class="sr-only" for="adults_female">Adults, female</label>
-                      <input id="adults_female" name="adults_female" type="number" min="0" step="1" inputmode="numeric" placeholder="0" aria-describedby="adults_femaleError" />
-                      <p class="error-text" id="adults_femaleError" aria-live="polite"></p>
-                    </div>
-                    <div class="subtotal" data-subtotal="adults">0</div>
-                  </div>
-
-                  <div class="grid-row">
-                    <div class="category"><span class="dot dot-youths" aria-hidden="true"></span>Youths</div>
-                    <div class="field compact" data-field="youths_male" data-label="Male">
-                      <label class="sr-only" for="youths_male">Youths, male</label>
-                      <input id="youths_male" name="youths_male" type="number" min="0" step="1" inputmode="numeric" placeholder="0" aria-describedby="youths_maleError" />
-                      <p class="error-text" id="youths_maleError" aria-live="polite"></p>
-                    </div>
-                    <div class="field compact" data-field="youths_female" data-label="Female">
-                      <label class="sr-only" for="youths_female">Youths, female</label>
-                      <input id="youths_female" name="youths_female" type="number" min="0" step="1" inputmode="numeric" placeholder="0" aria-describedby="youths_femaleError" />
-                      <p class="error-text" id="youths_femaleError" aria-live="polite"></p>
-                    </div>
-                    <div class="subtotal" data-subtotal="youths">0</div>
-                  </div>
-
-                  <div class="grid-row">
-                    <div class="category"><span class="dot dot-ypf" aria-hidden="true"></span>YPF</div>
-                    <div class="field compact" data-field="ypf_male" data-label="Male">
-                      <label class="sr-only" for="ypf_male">YPF, male</label>
-                      <input id="ypf_male" name="ypf_male" type="number" min="0" step="1" inputmode="numeric" placeholder="0" aria-describedby="ypf_maleError" />
-                      <p class="error-text" id="ypf_maleError" aria-live="polite"></p>
-                    </div>
-                    <div class="field compact" data-field="ypf_female" data-label="Female">
-                      <label class="sr-only" for="ypf_female">YPF, female</label>
-                      <input id="ypf_female" name="ypf_female" type="number" min="0" step="1" inputmode="numeric" placeholder="0" aria-describedby="ypf_femaleError" />
-                      <p class="error-text" id="ypf_femaleError" aria-live="polite"></p>
-                    </div>
-                    <div class="subtotal" data-subtotal="ypf">0</div>
                   </div>
 
                   <div class="grid-row">
@@ -180,6 +128,21 @@
                       <p class="error-text" id="children_girlsError" aria-live="polite"></p>
                     </div>
                     <div class="subtotal" data-subtotal="children">0</div>
+                  </div>
+
+                  <div class="grid-row">
+                    <div class="category"><span class="dot dot-campus" aria-hidden="true"></span>Campus</div>
+                    <div class="field compact" data-field="campus_brothers" data-label="Brothers">
+                      <label class="sr-only" for="campus_brothers">Campus, brothers</label>
+                      <input id="campus_brothers" name="campus_brothers" type="number" min="0" step="1" inputmode="numeric" placeholder="0" aria-describedby="campus_brothersError" />
+                      <p class="error-text" id="campus_brothersError" aria-live="polite"></p>
+                    </div>
+                    <div class="field compact" data-field="campus_sisters" data-label="Sisters">
+                      <label class="sr-only" for="campus_sisters">Campus, sisters</label>
+                      <input id="campus_sisters" name="campus_sisters" type="number" min="0" step="1" inputmode="numeric" placeholder="0" aria-describedby="campus_sistersError" />
+                      <p class="error-text" id="campus_sistersError" aria-live="polite"></p>
+                    </div>
+                    <div class="subtotal" data-subtotal="campus">0</div>
                   </div>
                 </div>
 
