@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="description" content="Printable institution-level membership breakdown." />
+    <title>Institution breakdown · Membership Report</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&amp;family=Newsreader:opsz,wght@6..72,600&amp;display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='admin.css') }}" />
+    <script src="{{ url_for('static', filename='admin.js') }}" defer></script>
+  </head>
+  <body class="admin-page report-page">
+    {% from "_exec_report.html" import number, toolbar, masthead, summary, footer with context %}
+    <div class="page admin-shell">
+      {% include "_admin_header.html" %}
+
+      <section class="admin-panel exec-report" aria-labelledby="institutionsHeading">
+        {{ toolbar("institutionsHeading", "Institution breakdown", reporting_date ~ " · Ranked by grand total") }}
+
+        {% if data_error %}
+        <div class="admin-alert" role="alert">{{ data_error }}</div>
+        {% endif %}
+
+        {{ masthead(reporting_date, "Institution totals · ranked by attendance") }}
+
+        {% if institutions and institutions.institutions %}
+        {{ summary(institutions.totals) }}
+
+        <section class="exec-zone" aria-labelledby="institutionTableHeading">
+          <header class="exec-zone-head">
+            <div class="exec-zone-title">
+              <span class="exec-index" aria-hidden="true">01</span>
+              <h2 id="institutionTableHeading">Institution breakdown</h2>
+            </div>
+            <div class="exec-zone-meta">
+              <span>{{ number(institutions.totals.divisions_count) }} institutions</span>
+              <span><strong>{{ number(institutions.totals.total) }}</strong> total</span>
+            </div>
+          </header>
+          <table class="admin-table exec-table" aria-label="Institution totals">
+            <thead>
+              <tr>
+                <th scope="col">Institution</th>
+                <th scope="col" class="numeric">In person</th>
+                <th scope="col" class="numeric">Online</th>
+                <th scope="col" class="numeric">Total</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for institution in institutions.institutions %}
+              <tr>
+                <td data-label="Institution"><span class="exec-division-name">{{ institution.name }}</span></td>
+                <td class="numeric" data-label="In person">{{ number(institution.in_person) }}</td>
+                <td class="numeric" data-label="Online">{{ number(institution.online) }}</td>
+                <td class="numeric total" data-label="Total">{{ number(institution.total) }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </section>
+
+        {{ footer("Institution totals only · no zone, region or division columns") }}
+        {% elif not data_error %}
+        <p class="admin-empty">No reports have been submitted for this Sunday.</p>
+        {% endif %}
+      </section>
+    </div>
+  </body>
+</html>

@@ -539,6 +539,77 @@ def build_breakdown(rows):
     return {"zones": zones, "totals": totals}
 
 
+def build_zonal_breakdown(rows):
+    """Flatten the hierarchy into three tables with no institution names."""
+    breakdown = build_breakdown(rows)
+    zones = []
+    regions = []
+    divisions = []
+
+    for zone in breakdown["zones"]:
+        zones.append(
+            {
+                "name": zone["name"],
+                "divisions_count": zone["divisions_count"],
+                **{
+                    key: zone[key]
+                    for key in ("in_person", "online", "total", "share")
+                },
+            }
+        )
+        for region in zone["regions"]:
+            regions.append(
+                {
+                    "name": region["name"],
+                    "zone": zone["name"],
+                    "divisions_count": region["divisions_count"],
+                    **{
+                        key: region[key]
+                        for key in ("in_person", "online", "total", "share")
+                    },
+                }
+            )
+            for division in region["divisions"]:
+                divisions.append(
+                    {
+                        "name": division["name"],
+                        "region": region["name"],
+                        "zone": zone["name"],
+                        "institution_count": 1,
+                        **{
+                            key: division[key]
+                            for key in ("in_person", "online", "total")
+                        },
+                    }
+                )
+
+    return {
+        "zones": zones,
+        "regions": regions,
+        "divisions": divisions,
+        "totals": breakdown["totals"],
+    }
+
+
+def build_institution_breakdown(rows):
+    """List institutions with totals only, ranked by attendance."""
+    breakdown = build_breakdown(rows)
+    institutions = [
+        {
+            "name": division["institution"] or "Institution not recorded",
+            **{
+                key: division[key]
+                for key in ("in_person", "online", "total")
+            },
+        }
+        for zone in breakdown["zones"]
+        for region in zone["regions"]
+        for division in region["divisions"]
+    ]
+    institutions.sort(key=lambda row: (-row["total"], row["name"].casefold()))
+    return {"institutions": institutions, "totals": breakdown["totals"]}
+
+
 def fetch_submitted_pairs(reporting_date):
     """Return (zone, region, division) tuples submitted for one report date."""
     connection = None
@@ -634,13 +705,15 @@ def admin():
         return gate
 
     tab = request.args.get("tab", "reports")
-    if tab not in ("reports", "defaulters", "breakdown"):
+    if tab not in ("reports", "defaulters", "breakdown", "zonal", "institutions"):
         tab = "reports"
     query = request.args.get("q", "").strip()
 
     rows = []
     missing = []
     breakdown = None
+    zonal = None
+    institutions = None
     data_error = None
     try:
         if tab == "reports":
@@ -648,8 +721,16 @@ def admin():
         elif tab == "defaulters":
             pairs = fetch_submitted_pairs(REPORTING_DATE.isoformat())
             missing = find_defaulters(REPORTING_DATE.isoformat(), pairs)
-        else:
+        elif tab == "breakdown":
             breakdown = build_breakdown(
+                fetch_reports_for_date(REPORTING_DATE.isoformat())
+            )
+        elif tab == "zonal":
+            zonal = build_zonal_breakdown(
+                fetch_reports_for_date(REPORTING_DATE.isoformat())
+            )
+        else:
+            institutions = build_institution_breakdown(
                 fetch_reports_for_date(REPORTING_DATE.isoformat())
             )
     except Exception as exc:  # noqa: BLE001 - never present stale data as current
@@ -657,9 +738,15 @@ def admin():
         rows = []
         missing = []
         breakdown = None
+        zonal = None
+        institutions = None
         data_error = "Could not load reports. Check the database connection and try again."
 
-    template = "admin_breakdown.html" if tab == "breakdown" else "admin.html"
+    template = {
+        "breakdown": "admin_breakdown.html",
+        "zonal": "admin_zonal.html",
+        "institutions": "admin_institutions.html",
+    }.get(tab, "admin.html")
     return render_template(
         template,
         tab=tab,
@@ -667,6 +754,8 @@ def admin():
         rows=rows,
         missing=missing,
         breakdown=breakdown,
+        zonal=zonal,
+        institutions=institutions,
         data_error=data_error,
         reporting_date=REPORTING_LABEL,
         csrf_token=admin_csrf_token(),

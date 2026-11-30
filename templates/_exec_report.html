@@ -1,0 +1,57 @@
+{% macro number(value) %}{{ "{:,}".format(value) }}{% endmacro %}
+
+{% macro toolbar(heading_id, heading, description) %}
+<div class="admin-panel-head exec-toolbar">
+  <div>
+    <p class="admin-kicker">Executive report</p>
+    <h2 id="{{ heading_id }}">{{ heading }}</h2>
+    <p>{{ description }}</p>
+  </div>
+  <button type="button" class="admin-btn admin-btn-accent" id="printReportBtn">Print report</button>
+</div>
+{% endmacro %}
+
+{% macro masthead(reporting_date, subtitle) %}
+<header class="exec-masthead">
+  <div class="exec-brand">
+    <img class="exec-crest" src="{{ url_for('logo') }}" alt="Deeper Life Bible Church crest" width="68" height="68" />
+    <div>
+      <p class="exec-kicker">Deeper Life Bible Church</p>
+      <h1>Executive Membership Report</h1>
+      <p class="exec-subtitle">{{ subtitle }}</p>
+    </div>
+  </div>
+  <div class="exec-date">
+    <p class="exec-kicker">Reporting Sunday</p>
+    <p class="exec-date-value">{{ reporting_date }}</p>
+  </div>
+</header>
+{% endmacro %}
+
+{% macro summary(totals) %}
+<div class="exec-summary" aria-label="Report summary">
+  <div class="exec-stat exec-stat-primary">
+    <span class="exec-stat-label">Grand total</span>
+    <strong>{{ number(totals.total) }}</strong>
+  </div>
+  <div class="exec-stat">
+    <span class="exec-stat-label">In person</span>
+    <strong>{{ number(totals.in_person) }}</strong>
+  </div>
+  <div class="exec-stat">
+    <span class="exec-stat-label">Online</span>
+    <strong>{{ number(totals.online) }}</strong>
+  </div>
+  <div class="exec-stat">
+    <span class="exec-stat-label">Divisions reporting</span>
+    <strong>{{ number(totals.divisions_count) }}</strong>
+  </div>
+</div>
+{% endmacro %}
+
+{% macro footer(note) %}
+<footer class="exec-footer">
+  <span>Deeper Life Bible Church · Membership Report</span>
+  <span>{{ note }}</span>
+</footer>
+{% endmacro %}
