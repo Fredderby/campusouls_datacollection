@@ -342,6 +342,11 @@ def csv_cell(value):
     return text
 
 
+def format_institution_name(value):
+    """Present institution names in title case, whatever casing was submitted."""
+    return " ".join(str(value or "").split()).title()
+
+
 PLACEHOLDER_ADMIN_PASSWORDS = {"replace-with-a-strong-password", "changeme", "password"}
 
 
@@ -396,7 +401,10 @@ def fetch_new_submissions(since=0, limit=50):
         cursor.execute(sql, (int(since), int(limit)))
         items = cursor.fetchall()
         cursor.close()
-        return [dict(item) for item in items]
+        return [
+            dict(item, institution_name=format_institution_name(item.get("institution_name")))
+            for item in items
+        ]
     finally:
         if connection is not None:
             try:
@@ -473,7 +481,10 @@ def fetch_reports(query=""):
         cursor.execute(sql, params)
         rows = cursor.fetchall()
         cursor.close()
-        return rows
+        return [
+            dict(row, institution_name=format_institution_name(row.get("institution_name")))
+            for row in rows
+        ]
     except Exception as exc:  # noqa: BLE001 - the route shows a clear error state
         app.logger.warning("Could not load reports: %s", exc)
         raise
@@ -500,7 +511,10 @@ def fetch_reports_for_date(reporting_date):
         )
         rows = cursor.fetchall()
         cursor.close()
-        return rows
+        return [
+            dict(row, institution_name=format_institution_name(row.get("institution_name")))
+            for row in rows
+        ]
     except Exception as exc:  # noqa: BLE001 - the route shows a clear error state
         app.logger.warning("Could not load reports for %s: %s", reporting_date, exc)
         raise
@@ -565,7 +579,7 @@ def build_breakdown(rows):
                 divisions.append(
                     {
                         "name": division_name,
-                        "institution": row.get("institution_name") or "",
+                        "institution": format_institution_name(row.get("institution_name")),
                         **_report_metrics(row),
                         "submitted_at": row.get("submitted_at") or "",
                     }
@@ -669,7 +683,7 @@ def build_institution_breakdown(rows):
     breakdown = build_breakdown(rows)
     institutions = [
         {
-            "name": division["institution"] or "Institution not recorded",
+            "name": format_institution_name(division["institution"]) or "Institution not recorded",
             **{
                 key: division[key]
                 for key in ("in_person", "online", "total")
