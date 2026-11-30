@@ -356,9 +356,13 @@ body.admin-page {
 
 @media (max-width: 40rem) {
   .admin-page .page { padding: var(--space-sm); }
-  .admin-topbar { padding: var(--space-sm) var(--space-md); }
+  /* Let the header stack instead of forcing the page wider than the screen. */
+  .admin-topbar { flex-wrap: wrap; padding: var(--space-sm) var(--space-md); }
+  .admin-topbar form { margin-left: auto; }
+  .admin-identity { min-width: 0; }
   .admin-panel { padding: var(--space-md); }
-  .admin-search input { width: 100%; }
+  .admin-search { min-width: 0; }
+  .admin-search input { width: 100%; min-width: 0; }
   .admin-tools { width: 100%; }
   /* Stack the reports table into labelled cards so no sideways scrolling is needed. */
   .admin-table-wrap { overflow: visible; border: 0; }

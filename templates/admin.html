@@ -159,10 +159,10 @@
             <tbody>
               {% for item in missing %}
               <tr>
-                <td class="numeric">{{ loop.index }}</td>
-                <td>{{ item.zone }}</td>
-                <td>{{ item.region }}</td>
-                <td><strong>{{ item.division }}</strong></td>
+                <td class="numeric" data-label="#">{{ loop.index }}</td>
+                <td data-label="Zone">{{ item.zone }}</td>
+                <td data-label="Region">{{ item.region }}</td>
+                <td data-label="Division"><strong>{{ item.division }}</strong></td>
               </tr>
               {% endfor %}
             </tbody>

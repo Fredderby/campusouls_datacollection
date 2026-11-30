@@ -3,6 +3,7 @@ import io
 import os
 import re
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 import app as attendance_app
@@ -294,6 +295,23 @@ class AdminPagesTests(unittest.TestCase):
         ):
             with self.subTest(label=label):
                 self.assertIn(f'data-label="{label}"', html)
+
+    def test_defaulters_table_cells_have_mobile_labels(self):
+        with patch.object(attendance_app, "fetch_submitted_pairs", return_value=[]):
+            html = self.client.get("/admin?tab=defaulters").get_data(as_text=True)
+
+        for label in ("#", "Zone", "Region", "Division"):
+            with self.subTest(label=label):
+                self.assertIn(f'data-label="{label}"', html)
+
+    def test_mobile_header_wraps_instead_of_overflowing(self):
+        css = (Path(__file__).resolve().parents[1] / "static" / "admin.css").read_text(
+            encoding="utf-8"
+        )
+        mobile = css.split("@media (max-width: 40rem)", 1)[1]
+
+        self.assertRegex(mobile, r"\.admin-topbar\s*\{[^}]*flex-wrap:\s*wrap")
+        self.assertRegex(mobile, r"\.admin-search input\s*\{[^}]*min-width:\s*0")
 
     def test_reports_tab_surfaces_database_failure(self):
         with patch.object(attendance_app, "fetch_reports", side_effect=RuntimeError("offline")):
