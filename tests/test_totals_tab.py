@@ -87,28 +87,28 @@ class BuildTotalsTests(unittest.TestCase):
         self.assertEqual(report["summary"]["total"], 39)
         self.assertEqual(report["summary"]["divisions_count"], 1)
 
-    def test_removed_fields_are_marked_unavailable_instead_of_zero(self):
+    def test_removed_fields_are_not_included(self):
         report = attendance_app.build_totals([make_row()])
-        retired = next(group for group in report["groups"] if group["retired"])
 
-        self.assertTrue(retired["metrics"])
-        for metric in retired["metrics"]:
-            with self.subTest(metric=metric["label"]):
-                self.assertFalse(metric["available"])
+        titles = [group["title"] for group in report["groups"]]
+        self.assertNotIn("No longer collected", titles)
 
-        labels = {metric["label"] for metric in retired["metrics"]}
-        self.assertEqual(
-            labels,
-            {
-                "Number of Church Locations",
-                "Adults — Male",
-                "Adults — Female",
-                "Youths — Male",
-                "Youths — Female",
-                "YPF — Male",
-                "YPF — Female",
-            },
-        )
+        labels = {
+            metric["label"]
+            for group in report["groups"]
+            for metric in group["metrics"]
+        }
+        for label in (
+            "Number of Church Locations",
+            "Adults — Male",
+            "Adults — Female",
+            "Youths — Male",
+            "Youths — Female",
+            "YPF — Male",
+            "YPF — Female",
+        ):
+            with self.subTest(label=label):
+                self.assertNotIn(label, labels)
 
 
 class TotalsTabRouteTests(unittest.TestCase):
@@ -145,13 +145,14 @@ class TotalsTabRouteTests(unittest.TestCase):
         self.assertIn("Totals", html)
         self.assertIn("39", html)
 
-    def test_totals_tab_marks_removed_fields_as_not_collected(self):
+    def test_totals_tab_omits_removed_fields(self):
         response = self.get_totals_page([make_row()])
 
         html = response.get_data(as_text=True)
-        self.assertIn("Number of Church Locations", html)
-        self.assertIn("Not collected in the current form", html)
-        self.assertIn("N/A", html)
+        self.assertNotIn("Number of Church Locations", html)
+        self.assertNotIn("Not collected in the current form", html)
+        self.assertNotIn("No longer collected", html)
+        self.assertNotIn("N/A", html)
 
     def test_totals_tab_is_in_the_admin_navigation(self):
         with patch.object(attendance_app, "fetch_reports", return_value=[]), patch.object(

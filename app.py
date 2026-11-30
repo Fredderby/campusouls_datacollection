@@ -709,16 +709,6 @@ TOTALS_FIELDS = (
     "online_female",
 )
 
-REMOVED_TOTAL_LABELS = (
-    "Number of Church Locations",
-    "Adults — Male",
-    "Adults — Female",
-    "Youths — Male",
-    "Youths — Female",
-    "YPF — Male",
-    "YPF — Female",
-)
-
 
 def build_totals(rows):
     """Sum every collected field across the newest submission per division."""
@@ -749,23 +739,19 @@ def build_totals(rows):
             "key": "workforce",
             "index": "01",
             "title": "Church workforce",
-            "retired": False,
             "metrics": [
                 {
                     "label": "Number of Pastors",
                     "value": fields["total_pastors"],
-                    "available": True,
                     "featured": True,
                 },
                 {
                     "label": "Church Workers — Brothers",
                     "value": fields["workers_brothers"],
-                    "available": True,
                 },
                 {
                     "label": "Church Workers — Sisters",
                     "value": fields["workers_sisters"],
-                    "available": True,
                 },
             ],
         },
@@ -773,17 +759,14 @@ def build_totals(rows):
             "key": "campus",
             "index": "02",
             "title": "Campus",
-            "retired": False,
             "metrics": [
                 {
                     "label": "Campus Brothers",
                     "value": fields["campus_brothers"],
-                    "available": True,
                 },
                 {
                     "label": "Campus Sisters",
                     "value": fields["campus_sisters"],
-                    "available": True,
                 },
             ],
         },
@@ -791,17 +774,14 @@ def build_totals(rows):
             "key": "children",
             "index": "03",
             "title": "Children",
-            "retired": False,
             "metrics": [
                 {
                     "label": "Children — Boys",
                     "value": fields["children_boys"],
-                    "available": True,
                 },
                 {
                     "label": "Children — Girls",
                     "value": fields["children_girls"],
-                    "available": True,
                 },
             ],
         },
@@ -809,28 +789,15 @@ def build_totals(rows):
             "key": "online",
             "index": "04",
             "title": "Online attendees",
-            "retired": False,
             "metrics": [
                 {
                     "label": "Online Attendees — Male",
                     "value": fields["online_male"],
-                    "available": True,
                 },
                 {
                     "label": "Online Attendees — Female",
                     "value": fields["online_female"],
-                    "available": True,
                 },
-            ],
-        },
-        {
-            "key": "retired",
-            "index": "05",
-            "title": "No longer collected",
-            "retired": True,
-            "metrics": [
-                {"label": label, "available": False}
-                for label in REMOVED_TOTAL_LABELS
             ],
         },
     ]

@@ -37,20 +37,13 @@
               <span class="exec-index" aria-hidden="true">{{ group.index }}</span>
               <h2 id="totalsGroup{{ loop.index }}">{{ group.title }}</h2>
             </div>
-            <p class="exec-kpi-note">
-              {% if group.retired %}No longer part of the submission form{% else %}Current Sunday total{% endif %}
-            </p>
+            <p class="exec-kpi-note">Current Sunday total</p>
           </header>
           <div class="exec-kpi-grid">
             {% for metric in group.metrics %}
-            <article class="exec-kpi{% if metric.featured %} exec-kpi-featured{% endif %}{% if not metric.available %} exec-kpi-retired{% endif %}">
+            <article class="exec-kpi{% if metric.featured %} exec-kpi-featured{% endif %}">
               <span class="exec-kpi-label">{{ metric.label }}</span>
-              {% if metric.available %}
               <strong class="exec-kpi-value">{{ number(metric.value) }}</strong>
-              {% else %}
-              <strong class="exec-kpi-value exec-kpi-na">N/A</strong>
-              <span class="exec-kpi-meta">Not collected in the current form</span>
-              {% endif %}
             </article>
             {% endfor %}
           </div>

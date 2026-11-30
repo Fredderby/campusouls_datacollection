@@ -741,21 +741,6 @@ body.admin-page {
 .exec-kpi-featured::before { background: var(--color-accent); }
 .exec-kpi-featured .exec-kpi-label { color: var(--color-on-ink-2); }
 .exec-kpi-featured .exec-kpi-value { color: var(--color-on-ink); }
-.exec-kpi-retired {
-  background: var(--color-paper-2);
-  border-style: dashed;
-  box-shadow: none;
-}
-.exec-kpi-retired::before { background: var(--color-rule); }
-.exec-kpi-na {
-  color: var(--color-neutral);
-  font-size: clamp(1.5rem, 3vw, 2rem);
-}
-.exec-kpi-meta {
-  color: var(--color-muted);
-  font-size: var(--text-xs);
-  line-height: 1.4;
-}
 
 /* ---------- Executive ledger tables ---------- */
 
@@ -1119,13 +1104,6 @@ body.admin-page {
     color: var(--color-ink);
     font-size: 14pt;
   }
-  .exec-kpi-na { font-size: 10pt; }
-  .exec-kpi-meta {
-    color: var(--report-print-muted);
-    font-size: 6pt;
-  }
-  .exec-kpi-retired { background: transparent; }
-  .exec-kpi-retired::before { display: none; }
   .exec-zone {
     margin-top: 10pt;
     break-inside: avoid;
