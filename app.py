@@ -412,6 +412,133 @@ def fetch_reports(query=""):
                 pass
 
 
+def fetch_reports_for_date(reporting_date):
+    """Return every report submitted for one Sunday, newest first."""
+    columns = ", ".join(REPORT_COLUMNS)
+    connection = None
+    try:
+        connection = get_connection()
+        cursor = connection.cursor(dictionary=True)
+        cursor.execute(
+            f"""SELECT {columns} FROM attendance_reports
+                WHERE reporting_date = %s
+                ORDER BY submitted_at DESC, id DESC""",
+            (reporting_date,),
+        )
+        rows = cursor.fetchall()
+        cursor.close()
+        return rows
+    except Exception as exc:  # noqa: BLE001 - the route shows a clear error state
+        app.logger.warning("Could not load reports for %s: %s", reporting_date, exc)
+        raise
+    finally:
+        if connection is not None:
+            try:
+                connection.close()
+            except Exception:  # noqa: BLE001
+                pass
+
+
+def _count(value):
+    """Treat blanks and stray values as zero so the printed totals stay numeric."""
+    try:
+        return max(0, int(value or 0))
+    except (TypeError, ValueError):
+        return 0
+
+
+def _report_metrics(row):
+    """Use the same attendance definitions as the Reports tab."""
+    in_person = sum(
+        _count(row.get(field))
+        for field in ("children_boys", "children_girls", "campus_brothers", "campus_sisters")
+    )
+    online = _count(row.get("online_male")) + _count(row.get("online_female"))
+    return {"in_person": in_person, "online": online, "total": in_person + online}
+
+
+def _share(value, whole):
+    return round(value * 100 / whole, 1) if whole else 0.0
+
+
+def build_breakdown(rows):
+    """Roll submitted rows into hierarchy-ordered zone, region and division totals.
+
+    Only the newest submission per division counts, and only divisions present in
+    ``ZONE_STRUCTURE`` are shown. Empty regions and zones are omitted.
+    """
+    latest = {}
+    for row in rows:
+        zone = row.get("zone")
+        region = row.get("region")
+        division = row.get("division")
+        if not (zone and region and division):
+            continue
+        order = (str(row.get("submitted_at") or ""), _count(row.get("id")))
+        key = (zone, region, division)
+        if key not in latest or order > latest[key][0]:
+            latest[key] = (order, row)
+
+    zones = []
+    for zone_name, zone_regions in ZONE_STRUCTURE.items():
+        regions = []
+        for region_name, region_divisions in zone_regions.items():
+            divisions = []
+            for division_name in region_divisions:
+                entry = latest.get((zone_name, region_name, division_name))
+                if entry is None:
+                    continue
+                row = entry[1]
+                divisions.append(
+                    {
+                        "name": division_name,
+                        "institution": row.get("institution_name") or "",
+                        **_report_metrics(row),
+                        "submitted_at": row.get("submitted_at") or "",
+                    }
+                )
+            if not divisions:
+                continue
+            regions.append(
+                {
+                    "name": region_name,
+                    "divisions": divisions,
+                    "divisions_count": len(divisions),
+                    **{
+                        key: sum(division[key] for division in divisions)
+                        for key in ("in_person", "online", "total")
+                    },
+                }
+            )
+        if not regions:
+            continue
+        zones.append(
+            {
+                "name": zone_name,
+                "regions": regions,
+                "divisions_count": sum(region["divisions_count"] for region in regions),
+                **{
+                    key: sum(region[key] for region in regions)
+                    for key in ("in_person", "online", "total")
+                },
+            }
+        )
+
+    totals = {
+        "in_person": sum(zone["in_person"] for zone in zones),
+        "online": sum(zone["online"] for zone in zones),
+        "total": sum(zone["total"] for zone in zones),
+        "divisions_count": sum(zone["divisions_count"] for zone in zones),
+        "regions_count": sum(len(zone["regions"]) for zone in zones),
+        "zones_count": len(zones),
+    }
+    for zone in zones:
+        zone["share"] = _share(zone["total"], totals["total"])
+        for region in zone["regions"]:
+            region["share"] = _share(region["total"], zone["total"])
+    return {"zones": zones, "totals": totals}
+
+
 def fetch_submitted_pairs(reporting_date):
     """Return (zone, region, division) tuples submitted for one report date."""
     connection = None
@@ -507,31 +634,39 @@ def admin():
         return gate
 
     tab = request.args.get("tab", "reports")
-    if tab not in ("reports", "defaulters"):
+    if tab not in ("reports", "defaulters", "breakdown"):
         tab = "reports"
     query = request.args.get("q", "").strip()
 
     rows = []
     missing = []
+    breakdown = None
     data_error = None
     try:
         if tab == "reports":
             rows = fetch_reports(query)
-        else:
+        elif tab == "defaulters":
             pairs = fetch_submitted_pairs(REPORTING_DATE.isoformat())
             missing = find_defaulters(REPORTING_DATE.isoformat(), pairs)
+        else:
+            breakdown = build_breakdown(
+                fetch_reports_for_date(REPORTING_DATE.isoformat())
+            )
     except Exception as exc:  # noqa: BLE001 - never present stale data as current
         app.logger.warning("Admin data unavailable: %s", exc)
         rows = []
         missing = []
+        breakdown = None
         data_error = "Could not load reports. Check the database connection and try again."
 
+    template = "admin_breakdown.html" if tab == "breakdown" else "admin.html"
     return render_template(
-        "admin.html",
+        template,
         tab=tab,
         query=query,
         rows=rows,
         missing=missing,
+        breakdown=breakdown,
         data_error=data_error,
         reporting_date=REPORTING_LABEL,
         csrf_token=admin_csrf_token(),

@@ -10,6 +10,7 @@
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&amp;family=Newsreader:opsz,wght@6..72,600&amp;display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}" />
     <link rel="stylesheet" href="{{ url_for('static', filename='admin.css') }}" />
+    <script src="{{ url_for('static', filename='admin.js') }}" defer></script>
   </head>
   <body class="admin-page">
     <main class="page admin-login-page">
@@ -32,7 +33,10 @@
           </div>
           <div class="admin-field">
             <label for="password">Password</label>
-            <input id="password" name="password" type="password" autocomplete="current-password" required />
+            <div class="password-field">
+              <input id="password" name="password" type="password" autocomplete="current-password" required />
+              <button type="button" class="password-toggle" id="passwordToggle" aria-controls="password" aria-label="Show password" aria-pressed="false">Show</button>
+            </div>
           </div>
           <button type="submit" class="admin-btn admin-btn-primary">Sign in</button>
         </form>

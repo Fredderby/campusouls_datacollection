@@ -14,23 +14,7 @@
   </head>
   <body class="admin-page">
     <div class="page admin-shell">
-      <header class="admin-topbar">
-        <div class="admin-identity">
-          <img class="crest" src="{{ url_for('logo') }}" alt="Deeper Life Bible Church crest" width="52" height="52" />
-          <div>
-            <p class="admin-kicker">Membership report</p>
-            <h1>Reports admin</h1>
-          </div>
-        </div>
-        <form method="post" action="{{ url_for('admin_logout') }}">
-          <button type="submit" class="admin-btn admin-btn-quiet">Sign out</button>
-        </form>
-      </header>
-
-      <nav class="admin-tabs" aria-label="Admin sections">
-        <a class="admin-tab{% if tab == 'reports' %} active{% endif %}" href="{{ url_for('admin') }}"{% if tab == 'reports' %} aria-current="page"{% endif %}>Reports</a>
-        <a class="admin-tab{% if tab == 'defaulters' %} active{% endif %}" href="{{ url_for('admin', tab='defaulters') }}"{% if tab == 'defaulters' %} aria-current="page"{% endif %}>Defaulters</a>
-      </nav>
+      {% include "_admin_header.html" %}
 
       {% if tab == 'reports' %}
       <section class="admin-panel" aria-labelledby="reportsHeading">

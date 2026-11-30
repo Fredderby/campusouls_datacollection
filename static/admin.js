@@ -1,6 +1,27 @@
-/* Admin delete confirmation. The dialog is styled by admin.css; no native confirm(). */
+/* Admin interactions: password visibility, report printing and delete confirmation. */
 
 (() => {
+  const input = document.getElementById("password");
+  const toggle = document.getElementById("passwordToggle");
+  if (!input || !toggle) return;
+
+  toggle.addEventListener("click", () => {
+    const start = input.selectionStart;
+    const end = input.selectionEnd;
+    const revealing = input.type === "password";
+    input.type = revealing ? "text" : "password";
+    toggle.textContent = revealing ? "Hide" : "Show";
+    toggle.setAttribute("aria-pressed", String(revealing));
+    toggle.setAttribute("aria-label", revealing ? "Hide password" : "Show password");
+    input.focus();
+    if (start !== null && end !== null) input.setSelectionRange(start, end);
+  });
+})();
+
+(() => {
+  const printButton = document.getElementById("printReportBtn");
+  if (printButton) printButton.addEventListener("click", () => window.print());
+
   const dialog = document.getElementById("deleteDialog");
   if (!dialog) return;
 
