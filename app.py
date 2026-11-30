@@ -377,6 +377,79 @@ def require_admin():
     return None
 
 
+NEW_SUBMISSION_COLUMNS = (
+    "id", "zone", "region", "division", "institution_name", "submitted_at",
+)
+
+
+def fetch_new_submissions(since=0, limit=50):
+    """Return submissions newer than an id cursor, oldest first."""
+    columns = ", ".join(NEW_SUBMISSION_COLUMNS)
+    sql = (
+        f"SELECT {columns} FROM attendance_reports "
+        "WHERE id > %s ORDER BY id ASC LIMIT %s"
+    )
+    connection = None
+    try:
+        connection = get_connection()
+        cursor = connection.cursor(dictionary=True)
+        cursor.execute(sql, (int(since), int(limit)))
+        items = cursor.fetchall()
+        cursor.close()
+        return [dict(item) for item in items]
+    finally:
+        if connection is not None:
+            try:
+                connection.close()
+            except Exception:  # noqa: BLE001
+                pass
+
+
+def fetch_latest_id():
+    """Return the highest submission id, or zero when it cannot be read."""
+    connection = None
+    try:
+        connection = get_connection()
+        cursor = connection.cursor()
+        cursor.execute("SELECT COALESCE(MAX(id), 0) FROM attendance_reports")
+        latest = cursor.fetchone()[0]
+        cursor.close()
+        return int(latest or 0)
+    except Exception as exc:  # noqa: BLE001 - polling must stay silent on failure
+        app.logger.warning("Could not read latest submission id: %s", exc)
+        return 0
+    finally:
+        if connection is not None:
+            try:
+                connection.close()
+            except Exception:  # noqa: BLE001
+                pass
+
+
+@app.route("/admin/api/submissions")
+def admin_submission_updates():
+    """Authenticated cursor endpoint used by the admin live alert."""
+    if not is_admin():
+        return jsonify({"ok": False, "message": "Authentication required."}), 401
+
+    raw_since = request.args.get("since", "0")
+    try:
+        since = int(raw_since)
+        if since < 0:
+            raise ValueError
+    except (TypeError, ValueError):
+        return jsonify({"ok": False, "message": "Invalid cursor."}), 400
+
+    try:
+        items = fetch_new_submissions(since)
+        latest_id = fetch_latest_id()
+    except Exception as exc:  # noqa: BLE001 - never leak DB details to the client
+        app.logger.warning("Submission updates unavailable: %s", exc)
+        return jsonify({"ok": False, "message": "Updates unavailable."}), 503
+
+    return jsonify({"ok": True, "items": items, "latest_id": latest_id})
+
+
 def fetch_reports(query=""):
     """Return newest-first reports, optionally filtered by location text."""
     query = (query or "").strip()
@@ -756,6 +829,7 @@ def admin():
         breakdown=breakdown,
         zonal=zonal,
         institutions=institutions,
+        latest_id=fetch_latest_id(),
         data_error=data_error,
         reporting_date=REPORTING_LABEL,
         csrf_token=admin_csrf_token(),

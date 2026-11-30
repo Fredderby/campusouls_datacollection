@@ -16,6 +16,7 @@
     <div class="page admin-shell">
       {% include "_admin_header.html" %}
 
+      <div id="adminContent" data-latest-id="{{ latest_id }}">
       {% if tab == 'reports' %}
       <section class="admin-panel" aria-labelledby="reportsHeading">
         <div class="admin-panel-head">
@@ -157,6 +158,7 @@
         {% endif %}
       </section>
       {% endif %}
+      </div>
     </div>
   </body>
 </html>

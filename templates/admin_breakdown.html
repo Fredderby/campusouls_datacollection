@@ -18,6 +18,7 @@
     <div class="page admin-shell">
       {% include "_admin_header.html" %}
 
+      <div id="adminContent" data-latest-id="{{ latest_id }}">
       <section class="admin-panel exec-report" aria-labelledby="execHeading">
         <div class="admin-panel-head exec-toolbar">
           <div>
@@ -126,6 +127,7 @@
         <p class="admin-empty">No reports have been submitted for this Sunday.</p>
         {% endif %}
       </section>
+      </div>
     </div>
   </body>
 </html>

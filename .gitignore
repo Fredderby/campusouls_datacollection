@@ -8,3 +8,5 @@ env/
 .DS_Store
 .hallmark/
 .superpowers/
+static/__*preview.html
+static/__viewport_check.html

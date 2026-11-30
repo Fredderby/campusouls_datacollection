@@ -17,6 +17,7 @@
     <div class="page admin-shell">
       {% include "_admin_header.html" %}
 
+      <div id="adminContent" data-latest-id="{{ latest_id }}">
       <section class="admin-panel exec-report" aria-labelledby="zonalHeading">
         {{ toolbar("zonalHeading", "Zonal breakdown", reporting_date ~ " · Submitted divisions only") }}
 
@@ -71,7 +72,6 @@
             <thead>
               <tr>
                 <th scope="col">Region</th>
-                <th scope="col">Zone</th>
                 <th scope="col" class="numeric">Divisions</th>
                 <th scope="col" class="numeric">In person</th>
                 <th scope="col" class="numeric">Online</th>
@@ -82,7 +82,6 @@
               {% for region in zonal.regions %}
               <tr>
                 <td data-label="Region"><span class="exec-division-name">{{ region.name }}</span><span class="exec-division-meta">{{ region.share }}% of zone</span></td>
-                <td data-label="Zone">{{ region.zone }}</td>
                 <td class="numeric" data-label="Divisions">{{ number(region.divisions_count) }}</td>
                 <td class="numeric" data-label="In person">{{ number(region.in_person) }}</td>
                 <td class="numeric" data-label="Online">{{ number(region.online) }}</td>
@@ -104,7 +103,6 @@
             <thead>
               <tr>
                 <th scope="col">Division</th>
-                <th scope="col">Region</th>
                 <th scope="col" class="numeric">Institutions</th>
                 <th scope="col" class="numeric">In person</th>
                 <th scope="col" class="numeric">Online</th>
@@ -115,7 +113,6 @@
               {% for division in zonal.divisions %}
               <tr>
                 <td data-label="Division"><span class="exec-division-name">{{ division.name }}</span></td>
-                <td data-label="Region">{{ division.region }}</td>
                 <td class="numeric" data-label="Institutions">{{ number(division.institution_count) }}</td>
                 <td class="numeric" data-label="In person">{{ number(division.in_person) }}</td>
                 <td class="numeric" data-label="Online">{{ number(division.online) }}</td>
@@ -131,6 +128,7 @@
         <p class="admin-empty">No reports have been submitted for this Sunday.</p>
         {% endif %}
       </section>
+      </div>
     </div>
   </body>
 </html>
