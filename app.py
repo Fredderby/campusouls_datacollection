@@ -697,6 +697,156 @@ def build_institution_breakdown(rows):
     return {"institutions": institutions, "totals": breakdown["totals"]}
 
 
+TOTALS_FIELDS = (
+    "total_pastors",
+    "workers_brothers",
+    "workers_sisters",
+    "campus_brothers",
+    "campus_sisters",
+    "children_boys",
+    "children_girls",
+    "online_male",
+    "online_female",
+)
+
+REMOVED_TOTAL_LABELS = (
+    "Number of Church Locations",
+    "Adults — Male",
+    "Adults — Female",
+    "Youths — Male",
+    "Youths — Female",
+    "YPF — Male",
+    "YPF — Female",
+)
+
+
+def build_totals(rows):
+    """Sum every collected field across the newest submission per division."""
+    latest = {}
+    for row in rows:
+        zone = row.get("zone")
+        region = row.get("region")
+        division = row.get("division")
+        if not (zone and region and division):
+            continue
+        order = (str(row.get("submitted_at") or ""), _count(row.get("id")))
+        key = (zone, region, division)
+        if key not in latest or order > latest[key][0]:
+            latest[key] = (order, row)
+
+    fields = {
+        field: sum(_count(entry[1].get(field)) for entry in latest.values())
+        for field in TOTALS_FIELDS
+    }
+    in_person = sum(
+        fields[field]
+        for field in ("campus_brothers", "campus_sisters", "children_boys", "children_girls")
+    )
+    online = fields["online_male"] + fields["online_female"]
+
+    groups = [
+        {
+            "key": "workforce",
+            "index": "01",
+            "title": "Church workforce",
+            "retired": False,
+            "metrics": [
+                {
+                    "label": "Number of Pastors",
+                    "value": fields["total_pastors"],
+                    "available": True,
+                    "featured": True,
+                },
+                {
+                    "label": "Church Workers — Brothers",
+                    "value": fields["workers_brothers"],
+                    "available": True,
+                },
+                {
+                    "label": "Church Workers — Sisters",
+                    "value": fields["workers_sisters"],
+                    "available": True,
+                },
+            ],
+        },
+        {
+            "key": "campus",
+            "index": "02",
+            "title": "Campus",
+            "retired": False,
+            "metrics": [
+                {
+                    "label": "Campus Brothers",
+                    "value": fields["campus_brothers"],
+                    "available": True,
+                },
+                {
+                    "label": "Campus Sisters",
+                    "value": fields["campus_sisters"],
+                    "available": True,
+                },
+            ],
+        },
+        {
+            "key": "children",
+            "index": "03",
+            "title": "Children",
+            "retired": False,
+            "metrics": [
+                {
+                    "label": "Children — Boys",
+                    "value": fields["children_boys"],
+                    "available": True,
+                },
+                {
+                    "label": "Children — Girls",
+                    "value": fields["children_girls"],
+                    "available": True,
+                },
+            ],
+        },
+        {
+            "key": "online",
+            "index": "04",
+            "title": "Online attendees",
+            "retired": False,
+            "metrics": [
+                {
+                    "label": "Online Attendees — Male",
+                    "value": fields["online_male"],
+                    "available": True,
+                },
+                {
+                    "label": "Online Attendees — Female",
+                    "value": fields["online_female"],
+                    "available": True,
+                },
+            ],
+        },
+        {
+            "key": "retired",
+            "index": "05",
+            "title": "No longer collected",
+            "retired": True,
+            "metrics": [
+                {"label": label, "available": False}
+                for label in REMOVED_TOTAL_LABELS
+            ],
+        },
+    ]
+
+    return {
+        "fields": fields,
+        "groups": groups,
+        "summary": {
+            "in_person": in_person,
+            "online": online,
+            "total": in_person + online,
+            "divisions_count": len(latest),
+        },
+    }
+
+
 def fetch_submitted_pairs(reporting_date):
     """Return (zone, region, division) tuples submitted for one report date."""
     connection = None
@@ -792,7 +942,7 @@ def admin():
         return gate
 
     tab = request.args.get("tab", "reports")
-    if tab not in ("reports", "defaulters", "breakdown", "zonal", "institutions"):
+    if tab not in ("reports", "defaulters", "breakdown", "zonal", "institutions", "totals"):
         tab = "reports"
     query = request.args.get("q", "").strip()
 
@@ -801,6 +951,7 @@ def admin():
     breakdown = None
     zonal = None
     institutions = None
+    totals = None
     data_error = None
     try:
         if tab == "reports":
@@ -816,8 +967,12 @@ def admin():
             zonal = build_zonal_breakdown(
                 fetch_reports_for_date(REPORTING_DATE.isoformat())
             )
-        else:
+        elif tab == "institutions":
             institutions = build_institution_breakdown(
+                fetch_reports_for_date(REPORTING_DATE.isoformat())
+            )
+        else:
+            totals = build_totals(
                 fetch_reports_for_date(REPORTING_DATE.isoformat())
             )
     except Exception as exc:  # noqa: BLE001 - never present stale data as current
@@ -827,12 +982,14 @@ def admin():
         breakdown = None
         zonal = None
         institutions = None
+        totals = None
         data_error = "Could not load reports. Check the database connection and try again."
 
     template = {
         "breakdown": "admin_breakdown.html",
         "zonal": "admin_zonal.html",
         "institutions": "admin_institutions.html",
+        "totals": "admin_totals.html",
     }.get(tab, "admin.html")
     return render_template(
         template,
@@ -843,6 +1000,7 @@ def admin():
         breakdown=breakdown,
         zonal=zonal,
         institutions=institutions,
+        totals=totals,
         latest_id=fetch_latest_id(),
         data_error=data_error,
         reporting_date=REPORTING_LABEL,

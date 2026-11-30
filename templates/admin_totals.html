@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="description" content="Printable current-Sunday membership totals." />
+    <title>Totals · Membership Report</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&amp;family=Newsreader:opsz,wght@6..72,600&amp;display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='admin.css') }}" />
+    <script src="{{ url_for('static', filename='admin.js') }}" defer></script>
+  </head>
+  <body class="admin-page report-page">
+    {% from "_exec_report.html" import number, toolbar, masthead, summary, footer with context %}
+    <div class="page admin-shell">
+      {% include "_admin_header.html" %}
+
+      <div id="adminContent" data-latest-id="{{ latest_id }}">
+      <section class="admin-panel exec-report" aria-labelledby="totalsHeading">
+        {{ toolbar("totalsHeading", "Totals", reporting_date ~ " · Every collected field · no zone, region or division breakdown") }}
+
+        {% if data_error %}
+        <div class="admin-alert" role="alert">{{ data_error }}</div>
+        {% endif %}
+
+        {{ masthead(reporting_date, "Current Sunday totals · newest submission per division") }}
+
+        {% if totals and totals.summary.divisions_count %}
+        {{ summary(totals.summary) }}
+
+        {% for group in totals.groups %}
+        <section class="exec-kpi-group" aria-labelledby="totalsGroup{{ loop.index }}">
+          <header class="exec-kpi-head">
+            <div class="exec-zone-title">
+              <span class="exec-index" aria-hidden="true">{{ group.index }}</span>
+              <h2 id="totalsGroup{{ loop.index }}">{{ group.title }}</h2>
+            </div>
+            <p class="exec-kpi-note">
+              {% if group.retired %}No longer part of the submission form{% else %}Current Sunday total{% endif %}
+            </p>
+          </header>
+          <div class="exec-kpi-grid">
+            {% for metric in group.metrics %}
+            <article class="exec-kpi{% if metric.featured %} exec-kpi-featured{% endif %}{% if not metric.available %} exec-kpi-retired{% endif %}">
+              <span class="exec-kpi-label">{{ metric.label }}</span>
+              {% if metric.available %}
+              <strong class="exec-kpi-value">{{ number(metric.value) }}</strong>
+              {% else %}
+              <strong class="exec-kpi-value exec-kpi-na">N/A</strong>
+              <span class="exec-kpi-meta">Not collected in the current form</span>
+              {% endif %}
+            </article>
+            {% endfor %}
+          </div>
+        </section>
+        {% endfor %}
+
+        {{ footer("Current Sunday totals only · no zone, region or division breakdown") }}
+        {% elif not data_error %}
+        <p class="admin-empty">No reports have been submitted for this Sunday.</p>
+        {% endif %}
+      </section>
+      </div>
+    </div>
+  </body>
+</html>

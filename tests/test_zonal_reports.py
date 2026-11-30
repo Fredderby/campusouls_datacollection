@@ -227,7 +227,7 @@ class NewReportRouteTests(unittest.TestCase):
                 self.assertEqual(response.status_code, 200)
                 self.assertIn(b"Could not load reports", response.data)
 
-    def test_five_tabs_wrap_on_a_phone(self):
+    def test_six_tabs_wrap_on_a_phone(self):
         css = (ROOT / "static" / "admin.css").read_text(encoding="utf-8")
         mobile = css.split("@media (max-width: 40rem)", 1)[1].split("@media", 1)[0]
 
@@ -237,7 +237,7 @@ class NewReportRouteTests(unittest.TestCase):
         header = (ROOT / "templates" / "_admin_header.html").read_text(
             encoding="utf-8"
         )
-        self.assertEqual(len(re.findall(r'<a class="admin-tab', header)), 5)
+        self.assertEqual(len(re.findall(r'<a class="admin-tab', header)), 6)
 
 
 if __name__ == "__main__":
