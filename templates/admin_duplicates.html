@@ -25,6 +25,10 @@
           </div>
         </div>
 
+        {% if deleted %}
+        <div class="admin-alert admin-alert-success" role="status">Report deleted.</div>
+        {% endif %}
+
         {% if data_error %}
         <div class="admin-alert" role="alert">{{ data_error }}</div>
         {% endif %}
@@ -98,6 +102,7 @@
           <form method="post" id="deleteForm" class="admin-dialog-form">
             <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
             <input type="hidden" name="q" value="{{ query }}" />
+            <input type="hidden" name="tab" value="duplicates" />
             <div class="admin-dialog-icon" aria-hidden="true">!</div>
             <h2 id="deleteDialogTitle">Delete this report?</h2>
             <p>You are about to permanently delete the report for <strong id="deleteTarget"></strong>. This cannot be undone.</p>

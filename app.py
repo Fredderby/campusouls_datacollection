@@ -1030,6 +1030,9 @@ def admin_delete_report(report_id):
         return Response("Invalid form token.", status=400, mimetype="text/plain")
 
     query = request.form.get("q", "").strip()
+    origin_tab = request.form.get("tab", "reports")
+    if origin_tab not in ("reports", "duplicates"):
+        origin_tab = "reports"
     connection = None
     try:
         connection = get_connection()
@@ -1051,6 +1054,8 @@ def admin_delete_report(report_id):
             except Exception:  # noqa: BLE001
                 pass
 
+    if origin_tab == "duplicates":
+        return redirect(url_for("admin", tab="duplicates", deleted=1))
     return redirect(url_for("admin", tab="reports", q=query, deleted=1))
 
 

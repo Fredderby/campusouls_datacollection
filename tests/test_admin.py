@@ -473,6 +473,51 @@ class AdminDeleteTests(unittest.TestCase):
         follow_up = self.client.get(response.headers["Location"])
         self.assertIn(b"Report deleted.", follow_up.data)
 
+    def test_delete_from_duplicates_returns_to_duplicates(self):
+        token = self.csrf_token()
+        calls = []
+
+        with patch.object(
+            attendance_app, "get_connection", return_value=self.delete_connection(calls)
+        ), patch.object(attendance_app, "fetch_reports_for_date", return_value=[]):
+            response = self.client.post(
+                "/admin/reports/7/delete",
+                data={"csrf_token": token, "tab": "duplicates"},
+            )
+
+        self.assertEqual(response.status_code, 302)
+        self.assertIn("tab=duplicates", response.headers["Location"])
+        self.assertIn("deleted=1", response.headers["Location"])
+        self.assertNotIn("tab=reports", response.headers["Location"])
+
+    def test_duplicates_page_form_carries_the_duplicates_tab(self):
+        rows = [
+            {
+                **SAMPLE_ROW,
+                "id": 7,
+                "submitted_at": "2026-11-29 10:00:00",
+            },
+            {
+                **SAMPLE_ROW,
+                "id": 8,
+                "submitted_at": "2026-11-29 11:00:00",
+            },
+        ]
+        with patch.object(
+            attendance_app, "fetch_reports_for_date", return_value=rows
+        ), patch.object(attendance_app, "fetch_latest_id", return_value=0):
+            html = self.client.get("/admin?tab=duplicates").get_data(as_text=True)
+
+        self.assertIn('name="tab" value="duplicates"', html)
+
+    def test_duplicates_page_shows_the_deleted_confirmation(self):
+        with patch.object(
+            attendance_app, "fetch_reports_for_date", return_value=[]
+        ), patch.object(attendance_app, "fetch_latest_id", return_value=0):
+            response = self.client.get("/admin?tab=duplicates&deleted=1")
+
+        self.assertIn(b"Report deleted.", response.data)
+
     def test_delete_rejects_an_invalid_csrf_token(self):
         self.csrf_token()
         calls = []
