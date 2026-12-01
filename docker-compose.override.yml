@@ -1,0 +1,7 @@
+# Local development only. Dokploy runs the base docker-compose.yml directly
+# (`-f ./docker-compose.yml`), so it never loads this override and never binds
+# a host port. Local `docker compose up` publishes the app on WEB_PORT.
+services:
+  web:
+    ports:
+      - "${WEB_PORT:-8080}:8080"

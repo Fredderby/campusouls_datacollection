@@ -29,7 +29,8 @@ Open <http://127.0.0.1:8080>. Compose starts MySQL 8 and the Flask app together:
 
 - `db` uses `DB_NAME`, `DB_USER` and `DB_PASSWORD` from `.env`, stores data in the
   `db_data` volume, and is health-checked before the app starts.
-- `web` runs Gunicorn on container port 8080, mapped to host port 8080.
+- `web` runs Gunicorn on container port 8080. `docker-compose.override.yml` publishes
+  it on host port 8080 for local use (`WEB_PORT` changes the host port).
 - `MYSQL_ROOT_PASSWORD` is optional; Compose defaults it to `campussouls_root_password`.
 
 `.dockerignore` keeps `.env` out of the image — credentials reach the container only
@@ -58,6 +59,11 @@ Also set `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `MYSQL_ROOT_PASSWORD`, `ADMIN_USER
 `env_file` entry in `docker-compose.yml` loads them into the app.
 
 To use the bundled Compose MySQL instead, set `DB_HOST=db` and `DB_PORT=3306`.
+
+Dokploy runs `docker-compose.yml` without the local override, so nothing binds host
+port 8080 and it cannot collide with other apps. In the Dokploy **Domains** tab,
+point the domain at the `web` service and container port **8080**. Do not add a host
+port mapping; Dokploy's proxy reaches the container directly.
 
 ## Configuration
 
