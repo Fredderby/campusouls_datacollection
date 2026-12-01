@@ -546,13 +546,18 @@ def find_duplicate_divisions(rows):
                 key=lambda r: (str(r.get("submitted_at") or ""), r.get("id") or 0),
                 reverse=True,
             )
+            submissions = [
+                dict(row, is_latest=(index == 0))
+                for index, row in enumerate(subs_sorted)
+            ]
             duplicates.append(
                 {
                     "zone": zone,
                     "region": region,
                     "division": division,
                     "count": len(subs),
-                    "submissions": subs_sorted,
+                    "duplicates_count": len(subs) - 1,
+                    "submissions": submissions,
                 }
             )
 

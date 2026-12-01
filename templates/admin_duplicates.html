@@ -23,6 +23,9 @@
             <h2 id="duplicatesHeading">Duplicate submissions</h2>
             <p>Divisions with more than one submission for {{ reporting_date }}</p>
           </div>
+          {% set dup_list = duplicates or [] %}
+          {% set extras = dup_list|sum(attribute='duplicates_count') %}
+          <span class="admin-count">{{ dup_list|length }} divisions · {{ extras }} extra submission{% if extras != 1 %}s{% endif %}</span>
         </div>
 
         {% if deleted %}
@@ -35,7 +38,7 @@
 
         {% if duplicates %}
         <div class="admin-table-wrap">
-          <table class="admin-table">
+          <table class="admin-table duplicates-table">
             <thead>
               <tr>
                 <th scope="col">Zone</th>
@@ -53,41 +56,32 @@
                 <td data-label="Division"><strong>{{ dup.division }}</strong></td>
                 <td class="numeric" data-label="Submissions">{{ dup.count }}</td>
                 <td class="actions" data-label="Actions">
-                  <button type="button" class="admin-btn admin-btn-quiet duplicates-toggle" aria-expanded="false" aria-controls="duplicates-{{ loop.index }}">Show submissions</button>
+                  <button type="button" class="admin-btn duplicates-toggle" aria-expanded="false" aria-controls="duplicates-{{ loop.index }}">Show submissions</button>
                 </td>
               </tr>
               <tr id="duplicates-{{ loop.index }}" class="duplicates-detail" hidden>
                 <td colspan="5">
-                  <table class="admin-table admin-table-nested">
-                    <thead>
-                      <tr>
-                        <th scope="col">Institution</th>
-                        <th scope="col">Date</th>
-                        <th scope="col" class="numeric">In person</th>
-                        <th scope="col" class="numeric">Online</th>
-                        <th scope="col" class="numeric">Grand total</th>
-                        <th scope="col">Submitted</th>
-                        <th scope="col">Actions</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {% for sub in dup.submissions %}
-                      {% set in_person = sub['children_boys'] + sub['children_girls'] + sub['campus_brothers'] + sub['campus_sisters'] %}
-                      {% set online = sub['online_male'] + sub['online_female'] %}
-                      <tr>
-                        <td data-label="Institution">{{ sub.institution_name }}</td>
-                        <td data-label="Date">{{ sub.reporting_date }}</td>
-                        <td class="numeric" data-label="In person">{{ in_person }}</td>
-                        <td class="numeric" data-label="Online">{{ online }}</td>
-                        <td class="numeric total" data-label="Grand total">{{ in_person + online }}</td>
-                        <td data-label="Submitted">{{ sub.submitted_at }}</td>
-                        <td class="actions" data-label="Actions">
-                          <button type="button" class="admin-btn admin-btn-danger delete-trigger" data-delete-action="{{ url_for('admin_delete_report', report_id=sub.id) }}" data-delete-label="{{ sub.division }} ({{ sub.institution_name }}, {{ sub.submitted_at }})" aria-haspopup="dialog">Delete</button>
-                        </td>
-                      </tr>
-                      {% endfor %}
-                    </tbody>
-                  </table>
+                  <ul class="dup-list">
+                    {% for sub in dup.submissions %}
+                    <li class="dup-item {% if sub.is_latest %}dup-latest{% else %}dup-old{% endif %}">
+                      <div class="dup-item-info">
+                        <span class="dup-item-institution">{{ sub.institution_name }}</span>
+                        {% if sub.is_latest %}
+                        <span class="dup-badge dup-badge-latest">Latest · counted</span>
+                        {% else %}
+                        <span class="dup-badge dup-badge-old">Duplicate</span>
+                        {% endif %}
+                      </div>
+                      <div class="dup-item-actions">
+                        <span class="dup-item-stamp">
+                          <span class="dup-stamp-date">{{ (sub.submitted_at|string)[:10] }}</span>
+                          <span class="dup-stamp-time">{{ (sub.submitted_at|string)[11:16] }}</span>
+                        </span>
+                        <button type="button" class="admin-btn admin-btn-danger delete-trigger" data-delete-action="{{ url_for('admin_delete_report', report_id=sub.id) }}" data-delete-label="{{ sub.division }} ({{ sub.institution_name }}, {{ sub.submitted_at }})" aria-haspopup="dialog">Delete</button>
+                      </div>
+                    </li>
+                    {% endfor %}
+                  </ul>
                 </td>
               </tr>
               {% endfor %}
