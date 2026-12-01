@@ -162,6 +162,18 @@ class DuplicatesTabRouteTests(unittest.TestCase):
         self.assertIn('class="admin-btn duplicates-toggle"', html)
         self.assertNotIn("admin-btn-quiet duplicates-toggle", html)
 
+    def test_duplicates_tab_shows_entries_expanded_by_default(self):
+        rows = [
+            make_row(id=1, submitted_at="2026-11-29 10:00:00"),
+            make_row(id=2, submitted_at="2026-11-29 11:00:00"),
+        ]
+        html = self.get_duplicates_page(rows).get_data(as_text=True)
+
+        self.assertNotIn('class="duplicates-detail" hidden', html)
+        self.assertIn('aria-expanded="true"', html)
+        self.assertIn("Hide submissions", html)
+        self.assertNotIn(">Show submissions<", html)
+
     def test_duplicates_tab_survives_database_failure(self):
         with patch.object(
             attendance_app,

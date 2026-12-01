@@ -56,10 +56,10 @@
                 <td data-label="Division"><strong>{{ dup.division }}</strong></td>
                 <td class="numeric" data-label="Submissions">{{ dup.count }}</td>
                 <td class="actions" data-label="Actions">
-                  <button type="button" class="admin-btn duplicates-toggle" aria-expanded="false" aria-controls="duplicates-{{ loop.index }}">Show submissions</button>
+                  <button type="button" class="admin-btn duplicates-toggle" aria-expanded="true" aria-controls="duplicates-{{ loop.index }}">Hide submissions</button>
                 </td>
               </tr>
-              <tr id="duplicates-{{ loop.index }}" class="duplicates-detail" hidden>
+              <tr id="duplicates-{{ loop.index }}" class="duplicates-detail">
                 <td colspan="5">
                   <ul class="dup-list">
                     {% for sub in dup.submissions %}
