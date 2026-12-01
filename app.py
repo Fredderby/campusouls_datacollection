@@ -526,6 +526,40 @@ def fetch_reports_for_date(reporting_date):
                 pass
 
 
+def find_duplicate_divisions(rows):
+    """Return divisions with more than one submission, each with its submissions newest-first."""
+    by_div = {}
+    for row in rows:
+        zone = row.get("zone")
+        region = row.get("region")
+        division = row.get("division")
+        if not (zone and region and division):
+            continue
+        key = (zone, region, division)
+        by_div.setdefault(key, []).append(row)
+
+    duplicates = []
+    for (zone, region, division), subs in by_div.items():
+        if len(subs) > 1:
+            subs_sorted = sorted(
+                subs,
+                key=lambda r: (str(r.get("submitted_at") or ""), r.get("id") or 0),
+                reverse=True,
+            )
+            duplicates.append(
+                {
+                    "zone": zone,
+                    "region": region,
+                    "division": division,
+                    "count": len(subs),
+                    "submissions": subs_sorted,
+                }
+            )
+
+    duplicates.sort(key=lambda d: (-d["count"], d["zone"], d["region"], d["division"]))
+    return duplicates
+
+
 def _count(value):
     """Treat blanks and stray values as zero so the printed totals stay numeric."""
     try:
@@ -909,7 +943,7 @@ def admin():
         return gate
 
     tab = request.args.get("tab", "reports")
-    if tab not in ("reports", "defaulters", "breakdown", "zonal", "institutions", "totals"):
+    if tab not in ("reports", "defaulters", "breakdown", "zonal", "institutions", "totals", "duplicates"):
         tab = "reports"
     query = request.args.get("q", "").strip()
 
@@ -919,6 +953,7 @@ def admin():
     zonal = None
     institutions = None
     totals = None
+    duplicates = None
     data_error = None
     try:
         if tab == "reports":
@@ -938,8 +973,12 @@ def admin():
             institutions = build_institution_breakdown(
                 fetch_reports_for_date(REPORTING_DATE.isoformat())
             )
-        else:
+        elif tab == "totals":
             totals = build_totals(
+                fetch_reports_for_date(REPORTING_DATE.isoformat())
+            )
+        else:
+            duplicates = find_duplicate_divisions(
                 fetch_reports_for_date(REPORTING_DATE.isoformat())
             )
     except Exception as exc:  # noqa: BLE001 - never present stale data as current
@@ -950,6 +989,7 @@ def admin():
         zonal = None
         institutions = None
         totals = None
+        duplicates = None
         data_error = "Could not load reports. Check the database connection and try again."
 
     template = {
@@ -957,6 +997,7 @@ def admin():
         "zonal": "admin_zonal.html",
         "institutions": "admin_institutions.html",
         "totals": "admin_totals.html",
+        "duplicates": "admin_duplicates.html",
     }.get(tab, "admin.html")
     return render_template(
         template,
@@ -968,6 +1009,7 @@ def admin():
         zonal=zonal,
         institutions=institutions,
         totals=totals,
+        duplicates=duplicates,
         latest_id=fetch_latest_id(),
         data_error=data_error,
         reporting_date=REPORTING_LABEL,

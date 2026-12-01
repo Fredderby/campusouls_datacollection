@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="description" content="Duplicate submissions for the current Sunday." />
+    <title>Duplicates · Membership Report</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&family=Newsreader:opsz,wght@6..72,600&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='admin.css') }}" />
+    <script src="{{ url_for('static', filename='admin.js') }}" defer></script>
+  </head>
+  <body class="admin-page">
+    <div class="page admin-shell">
+      {% include "_admin_header.html" %}
+
+      <div id="adminContent" data-latest-id="{{ latest_id }}">
+      <section class="admin-panel" aria-labelledby="duplicatesHeading">
+        <div class="admin-panel-head">
+          <div>
+            <h2 id="duplicatesHeading">Duplicate submissions</h2>
+            <p>Divisions with more than one submission for {{ reporting_date }}</p>
+          </div>
+        </div>
+
+        {% if data_error %}
+        <div class="admin-alert" role="alert">{{ data_error }}</div>
+        {% endif %}
+
+        {% if duplicates %}
+        <div class="admin-table-wrap">
+          <table class="admin-table">
+            <thead>
+              <tr>
+                <th scope="col">Zone</th>
+                <th scope="col">Region</th>
+                <th scope="col">Division</th>
+                <th scope="col" class="numeric">Submissions</th>
+                <th scope="col">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for dup in duplicates %}
+              <tr class="duplicates-group">
+                <td data-label="Zone">{{ dup.zone }}</td>
+                <td data-label="Region">{{ dup.region }}</td>
+                <td data-label="Division"><strong>{{ dup.division }}</strong></td>
+                <td class="numeric" data-label="Submissions">{{ dup.count }}</td>
+                <td class="actions" data-label="Actions">
+                  <button type="button" class="admin-btn admin-btn-quiet duplicates-toggle" aria-expanded="false" aria-controls="duplicates-{{ loop.index }}">Show submissions</button>
+                </td>
+              </tr>
+              <tr id="duplicates-{{ loop.index }}" class="duplicates-detail" hidden>
+                <td colspan="5">
+                  <table class="admin-table admin-table-nested">
+                    <thead>
+                      <tr>
+                        <th scope="col">Institution</th>
+                        <th scope="col">Date</th>
+                        <th scope="col" class="numeric">In person</th>
+                        <th scope="col" class="numeric">Online</th>
+                        <th scope="col" class="numeric">Grand total</th>
+                        <th scope="col">Submitted</th>
+                        <th scope="col">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {% for sub in dup.submissions %}
+                      {% set in_person = sub['children_boys'] + sub['children_girls'] + sub['campus_brothers'] + sub['campus_sisters'] %}
+                      {% set online = sub['online_male'] + sub['online_female'] %}
+                      <tr>
+                        <td data-label="Institution">{{ sub.institution_name }}</td>
+                        <td data-label="Date">{{ sub.reporting_date }}</td>
+                        <td class="numeric" data-label="In person">{{ in_person }}</td>
+                        <td class="numeric" data-label="Online">{{ online }}</td>
+                        <td class="numeric total" data-label="Grand total">{{ in_person + online }}</td>
+                        <td data-label="Submitted">{{ sub.submitted_at }}</td>
+                        <td class="actions" data-label="Actions">
+                          <button type="button" class="admin-btn admin-btn-danger delete-trigger" data-delete-action="{{ url_for('admin_delete_report', report_id=sub.id) }}" data-delete-label="{{ sub.division }} ({{ sub.institution_name }}, {{ sub.submitted_at }})" aria-haspopup="dialog">Delete</button>
+                        </td>
+                      </tr>
+                      {% endfor %}
+                    </tbody>
+                  </table>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <p class="admin-empty">No duplicate submissions found for this Sunday.</p>
+        {% endif %}
+
+        <dialog id="deleteDialog" class="admin-dialog" aria-labelledby="deleteDialogTitle">
+          <form method="post" id="deleteForm" class="admin-dialog-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+            <input type="hidden" name="q" value="{{ query }}" />
+            <div class="admin-dialog-icon" aria-hidden="true">!</div>
+            <h2 id="deleteDialogTitle">Delete this report?</h2>
+            <p>You are about to permanently delete the report for <strong id="deleteTarget"></strong>. This cannot be undone.</p>
+            <div class="admin-dialog-actions">
+              <button type="button" class="admin-btn admin-btn-quiet" id="cancelDeleteBtn">Cancel</button>
+              <button type="submit" class="admin-btn admin-btn-danger" id="confirmDeleteBtn">Delete report</button>
+            </div>
+          </form>
+        </dialog>
+      </section>
+      </div>
+    </div>
+  </body>
+</html>

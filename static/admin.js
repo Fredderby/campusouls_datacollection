@@ -46,6 +46,18 @@ function initPanelInteractions() {
     });
   });
 
+  document.querySelectorAll(".duplicates-toggle").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const targetId = btn.getAttribute("aria-controls");
+      const detailRow = document.getElementById(targetId);
+      if (!detailRow) return;
+      const isOpen = btn.getAttribute("aria-expanded") === "true";
+      btn.setAttribute("aria-expanded", String(!isOpen));
+      btn.textContent = isOpen ? "Show submissions" : "Hide submissions";
+      detailRow.hidden = isOpen;
+    });
+  });
+
   cancel.addEventListener("click", () => dialog.close());
   dialog.addEventListener("click", (event) => {
     if (event.target === dialog) dialog.close();

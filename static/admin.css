@@ -378,6 +378,18 @@ body.admin-page {
 .admin-table .numeric { text-align: right; font-variant-numeric: tabular-nums; }
 .admin-table .total { color: var(--color-accent); font-weight: 600; }
 .admin-table td.actions { text-align: right; }
+
+/* ---------- Duplicates table ---------- */
+
+.duplicates-group { background: var(--color-paper-2); }
+.duplicates-toggle { min-width: 0; }
+.duplicates-detail td { padding: 0; border-bottom: 0; }
+.admin-table-nested { margin: 0; border: 0; }
+.admin-table-nested th,
+.admin-table-nested td { padding: var(--space-sm) var(--space-md); border-bottom: 1px solid var(--color-rule-2); }
+.admin-table-nested th { background: var(--color-paper-3); }
+.admin-table-nested tbody tr:last-child td { border-bottom: 0; }
+
 .admin-empty {
   margin: 0;
   padding: var(--space-xl);
