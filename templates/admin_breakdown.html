@@ -70,6 +70,29 @@
           </div>
         </div>
 
+        <section class="exec-kpi-group" aria-labelledby="workforceHeading">
+          <header class="exec-kpi-head">
+            <div class="exec-zone-title">
+              <h2 id="workforceHeading">Pastors &amp; workforce</h2>
+            </div>
+            <p class="exec-kpi-note">Current Sunday total</p>
+          </header>
+          <div class="exec-kpi-grid">
+            <article class="exec-kpi exec-kpi-featured">
+              <span class="exec-kpi-label">Number of Pastors</span>
+              <strong class="exec-kpi-value">{{ number(breakdown.workforce.pastors) }}</strong>
+            </article>
+            <article class="exec-kpi">
+              <span class="exec-kpi-label">Church Workers — Brothers</span>
+              <strong class="exec-kpi-value">{{ number(breakdown.workforce.workers_brothers) }}</strong>
+            </article>
+            <article class="exec-kpi">
+              <span class="exec-kpi-label">Church Workers — Sisters</span>
+              <strong class="exec-kpi-value">{{ number(breakdown.workforce.workers_sisters) }}</strong>
+            </article>
+          </div>
+        </section>
+
         <table class="exec-ledger" aria-label="Zonal, regional and divisional membership breakdown">
           <colgroup>
             <col class="exec-ledger-col-division" />
@@ -80,18 +103,6 @@
             <col class="exec-ledger-col-total" />
           </colgroup>
           <thead>
-            <tr class="exec-ledger-brand">
-              <th colspan="6">
-                <span class="exec-ledger-brand-inner">
-                  <img class="exec-ledger-crest" src="{{ url_for('logo') }}" alt="Deeper Life Campus Fellowship crest" width="30" height="30" />
-                  <span class="exec-ledger-brand-copy">
-                    <span class="exec-ledger-brand-kicker">Deeper Life Campus Fellowship</span>
-                    <span class="exec-ledger-brand-title">Membership Report</span>
-                  </span>
-                  <span class="exec-ledger-brand-date">{{ reporting_date }}</span>
-                </span>
-              </th>
-            </tr>
             <tr class="exec-ledger-groups">
               <th scope="col" rowspan="2">Division</th>
               <th scope="colgroup" colspan="2">In person</th>

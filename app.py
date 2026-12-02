@@ -615,6 +615,7 @@ def build_breakdown(rows):
             latest[key] = (order, row)
 
     zones = []
+    workforce = {"pastors": 0, "workers_brothers": 0, "workers_sisters": 0}
     for zone_name, zone_regions in ZONE_STRUCTURE.items():
         regions = []
         for region_name, region_divisions in zone_regions.items():
@@ -624,6 +625,9 @@ def build_breakdown(rows):
                 if entry is None:
                     continue
                 row = entry[1]
+                workforce["pastors"] += _count(row.get("total_pastors"))
+                workforce["workers_brothers"] += _count(row.get("workers_brothers"))
+                workforce["workers_sisters"] += _count(row.get("workers_sisters"))
                 divisions.append(
                     {
                         "name": division_name,
@@ -691,7 +695,7 @@ def build_breakdown(rows):
         zone["share"] = _share(zone["total"], totals["total"])
         for region in zone["regions"]:
             region["share"] = _share(region["total"], zone["total"])
-    return {"zones": zones, "totals": totals}
+    return {"zones": zones, "totals": totals, "workforce": workforce}
 
 
 def build_zonal_breakdown(rows):

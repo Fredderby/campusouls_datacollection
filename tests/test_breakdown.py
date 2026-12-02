@@ -26,6 +26,9 @@ def make_row(
     children_girls=0,
     online_male=0,
     online_female=0,
+    total_pastors=99,
+    workers_brothers=99,
+    workers_sisters=99,
     institution_name="Alpha University",
     submitted_at="2026-11-27 10:00:00",
     row_id=1,
@@ -38,9 +41,9 @@ def make_row(
         "institution_name": institution_name,
         "reporting_date": "2026-11-29",
         "submitted_at": submitted_at,
-        "total_pastors": 99,
-        "workers_brothers": 99,
-        "workers_sisters": 99,
+        "total_pastors": total_pastors,
+        "workers_brothers": workers_brothers,
+        "workers_sisters": workers_sisters,
         "campus_brothers": campus_brothers,
         "campus_sisters": campus_sisters,
         "children_boys": children_boys,
@@ -163,6 +166,29 @@ class BreakdownAggregationTests(unittest.TestCase):
         self.assertEqual(division["online_male"], 7)
         self.assertEqual(division["online_female"], 11)
 
+    def test_workforce_totals_use_newest_submission_per_division(self):
+        older = make_row(
+            "Central-Western Zone", "Tarkwa", "Tarkwa div",
+            total_pastors=100, workers_brothers=1, workers_sisters=2,
+            submitted_at="2026-11-27 09:00:00", row_id=1,
+        )
+        newer = make_row(
+            "Central-Western Zone", "Tarkwa", "Tarkwa div",
+            total_pastors=3, workers_brothers=4, workers_sisters=5,
+            submitted_at="2026-11-27 11:00:00", row_id=2,
+        )
+        other = make_row(
+            "Central-Western Zone", "Takoradi", "Takoradi div",
+            total_pastors=7, workers_brothers=8, workers_sisters=9,
+        )
+
+        breakdown = attendance_app.build_breakdown([older, newer, other])
+
+        self.assertEqual(
+            breakdown["workforce"],
+            {"pastors": 10, "workers_brothers": 12, "workers_sisters": 14},
+        )
+
     def test_keeps_hierarchy_order_instead_of_alphabetical_order(self):
         rows = [
             make_row("Northern Zone", "Wa", "Wa div"),
@@ -277,8 +303,11 @@ class AdminBreakdownRouteTests(unittest.TestCase):
 
         self.assertEqual(html.count('class="exec-ledger"'), 1)
         self.assertNotIn('class="exec-region"', html)
-        self.assertIn('class="exec-ledger-brand"', html)
         for text in (
+            "Pastors &amp; workforce",
+            "Number of Pastors",
+            "Church Workers — Brothers",
+            "Church Workers — Sisters",
             "In person", "Online", "Male", "Female", "Grand total",
             "Tarkwa div", "Takoradi div",
         ):
@@ -306,14 +335,6 @@ class AdminBreakdownRouteTests(unittest.TestCase):
         self.assertNotRegex(
             print_rules,
             r"\.exec-ledger-zone\s*\{[^}]*break-inside:\s*avoid",
-        )
-        self.assertRegex(
-            print_rules,
-            r"\.exec-ledger-brand\s*\{[^}]*display:\s*table-row",
-        )
-        self.assertRegex(
-            print_rules,
-            r"\.breakdown-report \.exec-masthead\s*\{[^}]*display:\s*none",
         )
         self.assertRegex(
             print_rules,
