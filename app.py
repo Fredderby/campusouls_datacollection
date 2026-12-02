@@ -575,12 +575,21 @@ def _count(value):
 
 def _report_metrics(row):
     """Use the same attendance definitions as the Reports tab."""
-    in_person = sum(
-        _count(row.get(field))
-        for field in ("children_boys", "children_girls", "campus_brothers", "campus_sisters")
-    )
-    online = _count(row.get("online_male")) + _count(row.get("online_female"))
-    return {"in_person": in_person, "online": online, "total": in_person + online}
+    in_person_male = _count(row.get("campus_brothers")) + _count(row.get("children_boys"))
+    in_person_female = _count(row.get("campus_sisters")) + _count(row.get("children_girls"))
+    online_male = _count(row.get("online_male"))
+    online_female = _count(row.get("online_female"))
+    in_person = in_person_male + in_person_female
+    online = online_male + online_female
+    return {
+        "in_person": in_person,
+        "in_person_male": in_person_male,
+        "in_person_female": in_person_female,
+        "online": online,
+        "online_male": online_male,
+        "online_female": online_female,
+        "total": in_person + online,
+    }
 
 
 def _share(value, whole):
@@ -632,7 +641,15 @@ def build_breakdown(rows):
                     "divisions_count": len(divisions),
                     **{
                         key: sum(division[key] for division in divisions)
-                        for key in ("in_person", "online", "total")
+                        for key in (
+                            "in_person",
+                            "in_person_male",
+                            "in_person_female",
+                            "online",
+                            "online_male",
+                            "online_female",
+                            "total",
+                        )
                     },
                 }
             )
@@ -645,14 +662,26 @@ def build_breakdown(rows):
                 "divisions_count": sum(region["divisions_count"] for region in regions),
                 **{
                     key: sum(region[key] for region in regions)
-                    for key in ("in_person", "online", "total")
+                    for key in (
+                        "in_person",
+                        "in_person_male",
+                        "in_person_female",
+                        "online",
+                        "online_male",
+                        "online_female",
+                        "total",
+                    )
                 },
             }
         )
 
     totals = {
         "in_person": sum(zone["in_person"] for zone in zones),
+        "in_person_male": sum(zone["in_person_male"] for zone in zones),
+        "in_person_female": sum(zone["in_person_female"] for zone in zones),
         "online": sum(zone["online"] for zone in zones),
+        "online_male": sum(zone["online_male"] for zone in zones),
+        "online_female": sum(zone["online_female"] for zone in zones),
         "total": sum(zone["total"] for zone in zones),
         "divisions_count": sum(zone["divisions_count"] for zone in zones),
         "regions_count": sum(len(zone["regions"]) for zone in zones),

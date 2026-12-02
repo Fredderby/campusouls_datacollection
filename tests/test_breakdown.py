@@ -96,17 +96,33 @@ class BreakdownAggregationTests(unittest.TestCase):
         self.assertEqual(tarkwa["divisions"][0]["in_person"], 14)
         self.assertEqual(tarkwa["divisions"][0]["online"], 3)
         self.assertEqual(tarkwa["divisions"][0]["total"], 17)
+        self.assertEqual(tarkwa["divisions"][0]["in_person_male"], 6)
+        self.assertEqual(tarkwa["divisions"][0]["in_person_female"], 8)
+        self.assertEqual(tarkwa["divisions"][0]["online_male"], 1)
+        self.assertEqual(tarkwa["divisions"][0]["online_female"], 2)
         self.assertEqual(tarkwa["total"], 21)
         self.assertEqual(takoradi["total"], 20)
         self.assertEqual(zone["total"], 41)
         self.assertEqual(breakdown["totals"], {
             "in_person": 28,
+            "in_person_male": 18,
+            "in_person_female": 10,
             "online": 13,
+            "online_male": 6,
+            "online_female": 7,
             "total": 41,
             "divisions_count": 3,
             "regions_count": 2,
             "zones_count": 1,
         })
+        self.assertEqual(zone["in_person_male"], 18)
+        self.assertEqual(zone["in_person_female"], 10)
+        self.assertEqual(zone["online_male"], 6)
+        self.assertEqual(zone["online_female"], 7)
+        self.assertEqual(tarkwa["in_person_male"], 8)
+        self.assertEqual(tarkwa["in_person_female"], 10)
+        self.assertEqual(tarkwa["online_male"], 1)
+        self.assertEqual(tarkwa["online_female"], 2)
         self.assertEqual(zone["share"], 100.0)
         self.assertAlmostEqual(tarkwa["share"], 51.2, places=1)
 
@@ -142,6 +158,10 @@ class BreakdownAggregationTests(unittest.TestCase):
         self.assertEqual(division["in_person"], 14)
         self.assertEqual(division["online"], 18)
         self.assertEqual(division["total"], 32)
+        self.assertEqual(division["in_person_male"], 6)
+        self.assertEqual(division["in_person_female"], 8)
+        self.assertEqual(division["online_male"], 7)
+        self.assertEqual(division["online_female"], 11)
 
     def test_keeps_hierarchy_order_instead_of_alphabetical_order(self):
         rows = [
@@ -203,7 +223,8 @@ class AdminBreakdownRouteTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         fetch.assert_called_once_with("2026-11-29")
         for text in (
-            "Executive Membership Report",
+            "Deeper Life Campus Fellowship",
+            "Membership Report",
             "Central-Western Zone",
             "Tarkwa div",
             "Print report",
@@ -228,28 +249,76 @@ class AdminBreakdownRouteTests(unittest.TestCase):
         ):
             html = self.client.get("/admin?tab=breakdown").get_data(as_text=True)
 
-        self.assertIn("1 division</span>", html)
         self.assertIn("1 division ·", html)
         self.assertNotIn("1 divisions", html)
 
-    def test_breakdown_cells_have_mobile_labels(self):
-        row = make_row(
-            "Central-Western Zone", "Tarkwa", "Tarkwa div",
-            campus_brothers=2,
-        )
+    def test_breakdown_renders_one_continuous_ledger_with_gender_columns(self):
+        rows = [
+            make_row(
+                "Central-Western Zone", "Tarkwa", "Tarkwa div",
+                campus_brothers=2, campus_sisters=3,
+                children_boys=4, children_girls=5,
+                online_male=1, online_female=2,
+            ),
+            make_row(
+                "Central-Western Zone", "Takoradi", "Takoradi div",
+                campus_brothers=10, online_male=5, online_female=5,
+            ),
+        ]
         self.client.post(
             "/admin/login",
             data={"username": "admin", "password": "correct-horse"},
         )
 
         with patch.object(
-            attendance_app, "fetch_reports_for_date", return_value=[row]
+            attendance_app, "fetch_reports_for_date", return_value=rows
         ):
             html = self.client.get("/admin?tab=breakdown").get_data(as_text=True)
 
-        for label in ("Division", "In person", "Online", "Total"):
-            with self.subTest(label=label):
-                self.assertIn(f'data-label="{label}"', html)
+        self.assertEqual(html.count('class="exec-ledger"'), 1)
+        self.assertNotIn('class="exec-region"', html)
+        self.assertIn('class="exec-ledger-brand"', html)
+        for text in (
+            "In person", "Online", "Male", "Female", "Grand total",
+            "Tarkwa div", "Takoradi div",
+        ):
+            with self.subTest(text=text):
+                self.assertIn(text, html)
+        # Tarkwa: in-person male 6, female 8; online male 1, female 2.
+        for value in (">6</td>", ">8</td>", ">1</td>", ">2</td>"):
+            with self.subTest(value=value):
+                self.assertIn(value, html)
+
+    def test_breakdown_prints_as_one_aligned_table_with_repeating_header(self):
+        css = (ROOT / "static" / "admin.css").read_text(encoding="utf-8")
+        print_rules = css.split("@media print", 1)[1]
+
+        self.assertRegex(
+            print_rules, r"\.exec-ledger\s*\{[^}]*table-layout:\s*fixed"
+        )
+        self.assertRegex(
+            print_rules,
+            r"\.exec-ledger thead\s*\{[^}]*display:\s*table-header-group",
+        )
+        self.assertRegex(
+            print_rules, r"\.exec-ledger tr\s*\{[^}]*break-inside:\s*avoid"
+        )
+        self.assertNotRegex(
+            print_rules,
+            r"\.exec-ledger-zone\s*\{[^}]*break-inside:\s*avoid",
+        )
+        self.assertRegex(
+            print_rules,
+            r"\.exec-ledger-brand\s*\{[^}]*display:\s*table-row",
+        )
+        self.assertRegex(
+            print_rules,
+            r"\.breakdown-report \.exec-masthead\s*\{[^}]*display:\s*none",
+        )
+        self.assertRegex(
+            print_rules,
+            r"\.exec-ledger-row th,\s*\.exec-ledger-row td\s*\{[^}]*border-right",
+        )
 
     def test_breakdown_surfaces_database_failure(self):
         self.client.post(

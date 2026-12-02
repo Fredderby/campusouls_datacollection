@@ -12,7 +12,7 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='admin.css') }}" />
     <script src="{{ url_for('static', filename='admin.js') }}" defer></script>
   </head>
-  <body class="admin-page report-page">
+  <body class="admin-page report-page breakdown-report">
     {% macro number(value) %}{{ "{:,}".format(value) }}{% endmacro %}
     {% macro division_count(value) %}{{ value }} division{{ "" if value == 1 else "s" }}{% endmacro %}
     <div class="page admin-shell">
@@ -37,8 +37,8 @@
           <div class="exec-brand">
             <img class="exec-crest" src="{{ url_for('logo') }}" alt="Deeper Life Bible Church crest" width="68" height="68" />
             <div>
-              <p class="exec-kicker">Deeper Life Bible Church</p>
-              <h1>Executive Membership Report</h1>
+              <p class="exec-kicker">Deeper Life Campus Fellowship</p>
+              <h1>Membership Report</h1>
               <p class="exec-subtitle">Zonal · Regional · Divisional breakdown</p>
             </div>
           </div>
@@ -57,10 +57,12 @@
           <div class="exec-stat">
             <span class="exec-stat-label">In person</span>
             <strong>{{ number(breakdown.totals.in_person) }}</strong>
+            <span class="exec-stat-split">Male {{ number(breakdown.totals.in_person_male) }} · Female {{ number(breakdown.totals.in_person_female) }}</span>
           </div>
           <div class="exec-stat">
             <span class="exec-stat-label">Online</span>
             <strong>{{ number(breakdown.totals.online) }}</strong>
+            <span class="exec-stat-split">Male {{ number(breakdown.totals.online_male) }} · Female {{ number(breakdown.totals.online_female) }}</span>
           </div>
           <div class="exec-stat">
             <span class="exec-stat-label">Divisions reporting</span>
@@ -68,59 +70,93 @@
           </div>
         </div>
 
-        {% for zone in breakdown.zones %}
-        <section class="exec-zone" aria-labelledby="zone-{{ loop.index }}">
-          <header class="exec-zone-head">
-            <div class="exec-zone-title">
-              <span class="exec-index" aria-hidden="true">{{ "%02d"|format(loop.index) }}</span>
-              <h2 id="zone-{{ loop.index }}">{{ zone.name }}</h2>
-            </div>
-            <div class="exec-zone-meta">
-              <span>{{ division_count(zone.divisions_count) }}</span>
-              <span><strong>{{ number(zone.total) }}</strong> total</span>
-              <span>{{ zone.share }}%</span>
-            </div>
-          </header>
-          <div class="exec-share" aria-hidden="true"><span style="width: {{ zone.share }}%"></span></div>
-
-          {% for region in zone.regions %}
-          <section class="exec-region">
-            <header class="exec-region-head">
-              <h3>{{ region.name }}</h3>
-              <p>{{ division_count(region.divisions_count) }} · {{ number(region.total) }} total · {{ region.share }}% of zone</p>
-            </header>
-            <table class="admin-table exec-table" aria-label="Divisions in {{ region.name }}">
-              <thead>
-                <tr>
-                  <th scope="col">Division</th>
-                  <th scope="col" class="numeric">In person</th>
-                  <th scope="col" class="numeric">Online</th>
-                  <th scope="col" class="numeric">Total</th>
-                </tr>
-              </thead>
-              <tbody>
-                {% for division in region.divisions %}
-                <tr>
-                  <td data-label="Division">
-                    <span class="exec-division">
-                      <span class="exec-division-name">{{ division.name }}</span>
-                      {% if division.institution %}<span class="exec-division-meta">{{ division.institution }}</span>{% endif %}
-                    </span>
-                  </td>
-                  <td class="numeric" data-label="In person">{{ number(division.in_person) }}</td>
-                  <td class="numeric" data-label="Online">{{ number(division.online) }}</td>
-                  <td class="numeric total" data-label="Total">{{ number(division.total) }}</td>
-                </tr>
-                {% endfor %}
-              </tbody>
-            </table>
-          </section>
-          {% endfor %}
-        </section>
-        {% endfor %}
+        <table class="exec-ledger" aria-label="Zonal, regional and divisional membership breakdown">
+          <colgroup>
+            <col class="exec-ledger-col-division" />
+            <col class="exec-ledger-col-number" />
+            <col class="exec-ledger-col-number" />
+            <col class="exec-ledger-col-number" />
+            <col class="exec-ledger-col-number" />
+            <col class="exec-ledger-col-total" />
+          </colgroup>
+          <thead>
+            <tr class="exec-ledger-brand">
+              <th colspan="6">
+                <span class="exec-ledger-brand-inner">
+                  <img class="exec-ledger-crest" src="{{ url_for('logo') }}" alt="Deeper Life Campus Fellowship crest" width="30" height="30" />
+                  <span class="exec-ledger-brand-copy">
+                    <span class="exec-ledger-brand-kicker">Deeper Life Campus Fellowship</span>
+                    <span class="exec-ledger-brand-title">Membership Report</span>
+                  </span>
+                  <span class="exec-ledger-brand-date">{{ reporting_date }}</span>
+                </span>
+              </th>
+            </tr>
+            <tr class="exec-ledger-groups">
+              <th scope="col" rowspan="2">Division</th>
+              <th scope="colgroup" colspan="2">In person</th>
+              <th scope="colgroup" colspan="2">Online</th>
+              <th scope="col" rowspan="2" class="numeric">Total</th>
+            </tr>
+            <tr class="exec-ledger-subheads">
+              <th scope="col" class="numeric">Male</th>
+              <th scope="col" class="numeric">Female</th>
+              <th scope="col" class="numeric">Male</th>
+              <th scope="col" class="numeric">Female</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for zone in breakdown.zones %}
+            <tr class="exec-ledger-zone">
+              <th colspan="6" scope="colgroup">
+                <span class="exec-ledger-zone-inner">
+                  <span class="exec-ledger-index" aria-hidden="true">{{ "%02d"|format(loop.index) }}</span>
+                  <span class="exec-ledger-zone-name">{{ zone.name }}</span>
+                  <span class="exec-ledger-meta">{{ division_count(zone.divisions_count) }} · {{ number(zone.total) }} total · {{ zone.share }}%</span>
+                </span>
+              </th>
+            </tr>
+            {% for region in zone.regions %}
+            <tr class="exec-ledger-region">
+              <th colspan="6" scope="colgroup">
+                <span class="exec-ledger-region-inner">
+                  <span class="exec-ledger-region-name">{{ region.name }}</span>
+                  <span class="exec-ledger-meta">{{ division_count(region.divisions_count) }} · {{ number(region.total) }} total · {{ region.share }}% of zone</span>
+                </span>
+              </th>
+            </tr>
+            {% for division in region.divisions %}
+            <tr class="exec-ledger-row">
+              <th scope="row">
+                <span class="exec-division">
+                  <span class="exec-division-name">{{ division.name }}</span>
+                  {% if division.institution %}<span class="exec-division-meta">{{ division.institution }}</span>{% endif %}
+                </span>
+              </th>
+              <td class="numeric">{{ number(division.in_person_male) }}</td>
+              <td class="numeric">{{ number(division.in_person_female) }}</td>
+              <td class="numeric">{{ number(division.online_male) }}</td>
+              <td class="numeric">{{ number(division.online_female) }}</td>
+              <td class="numeric total">{{ number(division.total) }}</td>
+            </tr>
+            {% endfor %}
+            {% endfor %}
+            {% endfor %}
+          </tbody>
+          <tfoot>
+            <tr class="exec-ledger-grand">
+              <th scope="row">Grand total</th>
+              <td class="numeric">{{ number(breakdown.totals.in_person_male) }}</td>
+              <td class="numeric">{{ number(breakdown.totals.in_person_female) }}</td>
+              <td class="numeric">{{ number(breakdown.totals.online_male) }}</td>
+              <td class="numeric">{{ number(breakdown.totals.online_female) }}</td>
+              <td class="numeric total">{{ number(breakdown.totals.total) }}</td>
+            </tr>
+          </tfoot>
+        </table>
 
         <footer class="exec-footer">
-          <span>Deeper Life Bible Church · Membership Report</span>
+          <span>Deeper Life Campus Fellowship · Membership Report</span>
           <span>Newest submission per division · Submitted divisions only</span>
         </footer>
         {% elif not data_error %}
