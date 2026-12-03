@@ -347,6 +347,14 @@ def format_institution_name(value):
     return " ".join(str(value or "").split()).title()
 
 
+REPORT_SORT_OPTIONS = ("division", "newest")
+
+
+def normalize_report_sort(value):
+    """Keep the report order to the two supported, predictable choices."""
+    return value if value in REPORT_SORT_OPTIONS else "division"
+
+
 @app.template_filter("stamp_parts")
 def stamp_parts(value):
     """Split a submission timestamp into printable date and time parts."""
@@ -470,9 +478,10 @@ def admin_submission_updates():
     return jsonify({"ok": True, "items": items, "latest_id": latest_id})
 
 
-def fetch_reports(query=""):
-    """Return newest-first reports, optionally filtered by location text."""
+def fetch_reports(query="", sort="division"):
+    """Return reports grouped by division, or newest first."""
     query = (query or "").strip()
+    sort = normalize_report_sort(sort)
     columns = ", ".join(REPORT_COLUMNS)
     sql = f"SELECT {columns} FROM attendance_reports"
     params = ()
@@ -484,7 +493,13 @@ def fetch_reports(query=""):
             "OR division LIKE %s ESCAPE '!' OR institution_name LIKE %s ESCAPE '!'"
         )
         params = (like, like, like, like)
-    sql += " ORDER BY submitted_at DESC, id DESC"
+    if sort == "newest":
+        sql += " ORDER BY submitted_at DESC, id DESC"
+    else:
+        sql += (
+            " ORDER BY division ASC, institution_name ASC, "
+            "submitted_at DESC, id DESC"
+        )
 
     connection = None
     try:
@@ -1025,6 +1040,7 @@ def admin():
     if tab not in ("reports", "defaulters", "breakdown", "zonal", "institutions", "totals", "duplicates"):
         tab = "reports"
     query = request.args.get("q", "").strip()
+    sort = normalize_report_sort(request.args.get("sort", "division"))
 
     rows = []
     missing = []
@@ -1036,7 +1052,7 @@ def admin():
     data_error = None
     try:
         if tab == "reports":
-            rows = fetch_reports(query)
+            rows = fetch_reports(query, sort)
         elif tab == "defaulters":
             pairs = fetch_submitted_pairs(REPORTING_DATE.isoformat())
             missing = find_defaulters(REPORTING_DATE.isoformat(), pairs)
@@ -1082,6 +1098,7 @@ def admin():
         template,
         tab=tab,
         query=query,
+        sort=sort,
         rows=rows,
         missing=missing,
         breakdown=breakdown,
@@ -1104,6 +1121,7 @@ def admin_report_detail(report_id):
         return gate
 
     query = request.args.get("q", "").strip()
+    sort = normalize_report_sort(request.args.get("sort", "division"))
     try:
         report = fetch_report_by_id(report_id)
     except Exception as exc:  # noqa: BLE001 - surface a clean error page
@@ -1132,6 +1150,7 @@ def admin_report_detail(report_id):
         tab="reports",
         report=report,
         query=query,
+        sort=sort,
         in_person=in_person,
         online=online,
         grand_total=in_person + online,
@@ -1152,6 +1171,7 @@ def admin_delete_report(report_id):
         return Response("Invalid form token.", status=400, mimetype="text/plain")
 
     query = request.form.get("q", "").strip()
+    sort = normalize_report_sort(request.form.get("sort", "division"))
     origin_tab = request.form.get("tab", "reports")
     if origin_tab not in ("reports", "duplicates"):
         origin_tab = "reports"
@@ -1178,7 +1198,7 @@ def admin_delete_report(report_id):
 
     if origin_tab == "duplicates":
         return redirect(url_for("admin", tab="duplicates", deleted=1))
-    return redirect(url_for("admin", tab="reports", q=query, deleted=1))
+    return redirect(url_for("admin", tab="reports", q=query, sort=sort, deleted=1))
 
 
 @app.route("/admin/export.csv")
@@ -1188,8 +1208,9 @@ def admin_export():
         return gate
 
     query = request.args.get("q", "").strip()
+    sort = normalize_report_sort(request.args.get("sort", "division"))
     try:
-        rows = fetch_reports(query)
+        rows = fetch_reports(query, sort)
     except Exception as exc:  # noqa: BLE001
         app.logger.warning("Admin export unavailable: %s", exc)
         return Response(

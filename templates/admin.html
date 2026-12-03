@@ -23,30 +23,33 @@
           <div>
             <p class="admin-kicker">Incoming submissions</p>
             <h2 id="reportsHeading">Submitted reports</h2>
-            <p>{{ rows|length }} shown · Newest first</p>
+            <p>{{ rows|length }} shown · {% if sort == 'division' %}Grouped by division{% else %}Newest first{% endif %}</p>
           </div>
           <div class="admin-tools">
             <form class="admin-search" method="get" action="{{ url_for('admin') }}">
+              <input type="hidden" name="sort" value="{{ sort }}" />
               <input type="search" name="q" value="{{ query }}" placeholder="Search zone, region or division" aria-label="Search reports" />
               <button type="submit" class="admin-btn admin-btn-search">Search</button>
             </form>
-            <a class="admin-btn admin-btn-accent" href="{{ url_for('admin_export', q=query) }}">Export CSV</a>
+            <a class="admin-btn admin-btn-accent" href="{{ url_for('admin_export', q=query, sort=sort) }}">Export CSV</a>
           </div>
         </div>
 
-        <div class="report-summary" aria-label="Report summary">
-          <span class="report-summary-chip">
-            <span class="report-summary-label">Submissions</span>
-            <strong>{{ rows|length }}</strong>
-          </span>
-          <span class="report-summary-chip">
-            <span class="report-summary-label">Reporting Sunday</span>
-            <strong>{{ reporting_date }}</strong>
-          </span>
-          <span class="report-summary-chip report-summary-chip-quiet">
-            <span class="report-summary-label">Sorted</span>
-            <strong>Newest first</strong>
-          </span>
+        <div class="reports-list-meta">
+          <div class="report-summary" aria-label="Report summary">
+            <span class="report-summary-chip">
+              <span class="report-summary-label">Submissions</span>
+              <strong>{{ rows|length }}</strong>
+            </span>
+            <span class="report-summary-chip">
+              <span class="report-summary-label">Reporting Sunday</span>
+              <strong>{{ reporting_date }}</strong>
+            </span>
+          </div>
+          <nav class="report-sort-tabs" aria-label="Sort reports">
+            <a class="report-sort-tab{% if sort == 'division' %} is-active{% endif %}" href="{{ url_for('admin', tab='reports', sort='division') }}{% if query %}&amp;q={{ query|urlencode }}{% endif %}"{% if sort == 'division' %} aria-current="page"{% endif %}>Division A–Z</a>
+            <a class="report-sort-tab{% if sort == 'newest' %} is-active{% endif %}" href="{{ url_for('admin', tab='reports', sort='newest') }}{% if query %}&amp;q={{ query|urlencode }}{% endif %}"{% if sort == 'newest' %} aria-current="page"{% endif %}>Newest first</a>
+          </nav>
         </div>
 
         {% if deleted %}
@@ -105,7 +108,7 @@
                 </td>
                 <td class="actions" data-label="Actions">
                   <div class="report-actions">
-                    <a class="admin-btn admin-btn-report-view" href="{{ url_for('admin_report_detail', report_id=row['id'], q=query) }}" aria-label="View report for {{ row['division'] }}">
+                    <a class="admin-btn admin-btn-report-view" href="{{ url_for('admin_report_detail', report_id=row['id'], q=query, sort=sort) }}" aria-label="View report for {{ row['division'] }}">
                       <svg class="report-action-icon" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" focusable="false"><path d="M2.5 12S6 6.5 12 6.5 21.5 12 21.5 12 18 17.5 12 17.5 2.5 12 2.5 12Z" fill="none" stroke="currentColor" stroke-width="1.7" /><circle cx="12" cy="12" r="2.4" fill="none" stroke="currentColor" stroke-width="1.7" /></svg>
                       View
                     </a>
@@ -128,6 +131,7 @@
           <form method="post" id="deleteForm" class="admin-dialog-form">
             <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
             <input type="hidden" name="q" value="{{ query }}" />
+            <input type="hidden" name="sort" value="{{ sort }}" />
             <div class="admin-dialog-icon" aria-hidden="true">!</div>
             <h2 id="deleteDialogTitle">Delete this report?</h2>
             <p>You are about to permanently delete the report for <strong id="deleteTarget"></strong>. This cannot be undone.</p>

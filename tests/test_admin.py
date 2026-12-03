@@ -181,6 +181,17 @@ class AdminAuthTests(unittest.TestCase):
         self.assertIn("zone,region,division", text)
         self.assertIn("Greater Accra Zone,Kasoa,Weija", text)
 
+    def test_export_uses_the_requested_sort(self):
+        self.client.post(
+            "/admin/login",
+            data={"username": "admin", "password": "correct-horse"},
+        )
+
+        with patch.object(attendance_app, "fetch_reports", return_value=[]) as fetch:
+            self.client.get("/admin/export.csv?sort=newest&q=Kasoa")
+
+        fetch.assert_called_once_with("Kasoa", "newest")
+
     def test_export_header_matches_data_columns(self):
         self.client.post(
             "/admin/login",
@@ -287,6 +298,118 @@ class AdminPagesTests(unittest.TestCase):
             with self.subTest(label=label):
                 self.assertIn(f'data-label="{label}"', html)
 
+    def test_reports_tab_defaults_to_division_sort(self):
+        with patch.object(attendance_app, "fetch_reports", return_value=[]) as fetch:
+            self.client.get("/admin")
+
+        fetch.assert_called_once_with("", "division")
+
+    def test_reports_tab_accepts_newest_sort(self):
+        with patch.object(attendance_app, "fetch_reports", return_value=[]) as fetch:
+            self.client.get("/admin?sort=newest")
+
+        fetch.assert_called_once_with("", "newest")
+
+    def test_reports_tab_falls_back_to_division_for_unknown_sort(self):
+        with patch.object(attendance_app, "fetch_reports", return_value=[]) as fetch:
+            self.client.get("/admin?sort=sideways")
+
+        fetch.assert_called_once_with("", "division")
+
+    def test_reports_page_offers_both_sort_orders(self):
+        with patch.object(attendance_app, "fetch_reports", return_value=[SAMPLE_ROW]):
+            html = self.client.get("/admin?q=Kasoa").get_data(as_text=True)
+
+        self.assertIn('class="report-sort-tabs"', html)
+        self.assertIn('aria-label="Sort reports"', html)
+        self.assertIn("Division A–Z", html)
+        self.assertIn("Newest first", html)
+        self.assertRegex(
+            html,
+            r'class="report-sort-tab is-active"[^>]*aria-current="page"'
+            r'[^>]*>Division A–Z</a>',
+        )
+        self.assertEqual(html.count("report-sort-tab is-active"), 1)
+
+    def test_reports_sort_tabs_mark_the_selected_order(self):
+        with patch.object(attendance_app, "fetch_reports", return_value=[SAMPLE_ROW]):
+            html = self.client.get("/admin?sort=newest").get_data(as_text=True)
+
+        self.assertRegex(
+            html,
+            r'class="report-sort-tab is-active"[^>]*aria-current="page"'
+            r'[^>]*>Newest first</a>',
+        )
+        self.assertEqual(html.count("report-sort-tab is-active"), 1)
+
+    def test_reports_search_and_export_keep_the_selected_sort(self):
+        with patch.object(attendance_app, "fetch_reports", return_value=[SAMPLE_ROW]):
+            html = self.client.get("/admin?sort=newest&q=Kasoa").get_data(as_text=True)
+
+        self.assertIn('name="sort" value="newest"', html)
+        self.assertRegex(html, r'href="/admin/export\.csv\?[^"]*sort=newest')
+        self.assertRegex(html, r'href="/admin\?[^"]*sort=division[^"]*q=Kasoa')
+
+    def test_reports_view_link_keeps_the_selected_sort(self):
+        with patch.object(attendance_app, "fetch_reports", return_value=[SAMPLE_ROW]):
+            html = self.client.get("/admin?q=Kasoa&sort=newest").get_data(as_text=True)
+
+        self.assertRegex(html, r'href="/admin/reports/7\?[^"]*sort=newest')
+
+    def test_division_sort_orders_by_division_then_newest_submission(self):
+        class Cursor:
+            def execute(self, sql, params):
+                self.sql = sql
+
+            def fetchall(self):
+                return []
+
+            def close(self):
+                pass
+
+        cursor = Cursor()
+
+        class Connection:
+            def cursor(self, dictionary=False):
+                return cursor
+
+            def close(self):
+                pass
+
+        with patch.object(attendance_app, "get_connection", return_value=Connection()):
+            attendance_app.fetch_reports(sort="division")
+
+        self.assertIn(
+            "ORDER BY division ASC, institution_name ASC, submitted_at DESC, id DESC",
+            cursor.sql,
+        )
+
+    def test_newest_sort_orders_by_submission_time(self):
+        class Cursor:
+            def execute(self, sql, params):
+                self.sql = sql
+
+            def fetchall(self):
+                return []
+
+            def close(self):
+                pass
+
+        cursor = Cursor()
+
+        class Connection:
+            def cursor(self, dictionary=False):
+                return cursor
+
+            def close(self):
+                pass
+
+        with patch.object(attendance_app, "get_connection", return_value=Connection()):
+            attendance_app.fetch_reports(sort="newest")
+
+        self.assertIn("ORDER BY submitted_at DESC, id DESC", cursor.sql)
+        self.assertNotIn("ORDER BY division", cursor.sql)
+
     def test_defaulters_table_cells_have_mobile_labels(self):
         with patch.object(attendance_app, "fetch_submitted_pairs", return_value=[]):
             html = self.client.get("/admin?tab=defaulters").get_data(as_text=True)
@@ -349,7 +472,7 @@ class AdminPagesTests(unittest.TestCase):
         with patch.object(attendance_app, "fetch_reports", return_value=[]) as fetch:
             self.client.get("/admin?q=Kasoa")
 
-        fetch.assert_called_once_with("Kasoa")
+        fetch.assert_called_once_with("Kasoa", "division")
 
     def test_like_wildcards_are_escaped(self):
         class Cursor:
@@ -499,6 +622,15 @@ class AdminDeleteTests(unittest.TestCase):
                 )
         self.assertIn("/admin/reports/7/delete", html)
 
+    def test_report_detail_back_link_keeps_the_selected_sort(self):
+        with patch.object(attendance_app, "fetch_report_by_id", return_value=dict(SAMPLE_ROW)):
+            html = self.client.get(
+                "/admin/reports/7?q=Kasoa&sort=newest"
+            ).get_data(as_text=True)
+
+        self.assertRegex(html, r'href="/admin\?[^"]*sort=newest[^"]*q=Kasoa"')
+        self.assertIn('name="sort" value="newest"', html)
+
     def test_report_detail_requires_sign_in(self):
         self.client.post("/admin/logout")
 
@@ -535,11 +667,12 @@ class AdminDeleteTests(unittest.TestCase):
         ), patch.object(attendance_app, "fetch_reports", return_value=[]):
             response = self.client.post(
                 "/admin/reports/7/delete",
-                data={"csrf_token": token, "q": "Kasoa"},
+                data={"csrf_token": token, "q": "Kasoa", "sort": "newest"},
             )
 
         self.assertEqual(response.status_code, 302)
         self.assertIn("q=Kasoa", response.headers["Location"])
+        self.assertIn("sort=newest", response.headers["Location"])
         self.assertIn("deleted=1", response.headers["Location"])
         self.assertEqual(
             calls, [("DELETE FROM attendance_reports WHERE id = %s", (7,))]
