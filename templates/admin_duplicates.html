@@ -21,11 +21,11 @@
         <div class="admin-panel-head">
           <div>
             <h2 id="duplicatesHeading">Duplicate submissions</h2>
-            <p>Divisions with more than one submission for {{ reporting_date }}</p>
+            <p>Institutions that submitted more than once for {{ reporting_date }}</p>
           </div>
           {% set dup_list = duplicates or [] %}
           {% set extras = dup_list|sum(attribute='duplicates_count') %}
-          <span class="admin-count">{{ dup_list|length }} divisions · {{ extras }} extra submission{% if extras != 1 %}s{% endif %}</span>
+          <span class="admin-count">{{ dup_list|length }} institution{% if dup_list|length != 1 %}s{% endif %} · {{ extras }} extra submission{% if extras != 1 %}s{% endif %}</span>
         </div>
 
         {% if deleted %}
@@ -44,6 +44,7 @@
                 <th scope="col">Zone</th>
                 <th scope="col">Region</th>
                 <th scope="col">Division</th>
+                <th scope="col">Institution</th>
                 <th scope="col" class="numeric">Submissions</th>
                 <th scope="col">Actions</th>
               </tr>
@@ -54,13 +55,21 @@
                 <td data-label="Zone">{{ dup.zone }}</td>
                 <td data-label="Region">{{ dup.region }}</td>
                 <td data-label="Division"><strong>{{ dup.division }}</strong></td>
+                <td data-label="Institution">
+                  <strong>{{ dup.institution_name }}</strong>
+                  {% if dup.figures_match %}
+                  <span class="dup-figures dup-figures-match">Identical figures</span>
+                  {% else %}
+                  <span class="dup-figures dup-figures-changed">Figures changed</span>
+                  {% endif %}
+                </td>
                 <td class="numeric" data-label="Submissions">{{ dup.count }}</td>
                 <td class="actions" data-label="Actions">
                   <button type="button" class="admin-btn duplicates-toggle" aria-expanded="true" aria-controls="duplicates-{{ loop.index }}">Hide submissions</button>
                 </td>
               </tr>
               <tr id="duplicates-{{ loop.index }}" class="duplicates-detail">
-                <td colspan="5">
+                <td colspan="6">
                   <ul class="dup-list">
                     {% for sub in dup.submissions %}
                     <li class="dup-item {% if sub.is_latest %}dup-latest{% else %}dup-old{% endif %}">

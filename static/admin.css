@@ -466,6 +466,28 @@ body.admin-page {
   background: var(--color-accent-soft);
   border: 1px solid var(--color-accent);
 }
+.dup-figures {
+  display: inline-block;
+  margin-left: var(--space-2xs);
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  line-height: 1.5;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.dup-figures-match {
+  color: var(--color-sky);
+  background: var(--color-sky-soft);
+  border: 1px solid var(--color-sky);
+}
+.dup-figures-changed {
+  color: var(--color-accent);
+  background: var(--color-accent-soft);
+  border: 1px solid var(--color-accent);
+}
 
 .admin-empty {
   margin: 0;
@@ -1045,6 +1067,12 @@ body.admin-page {
     border-bottom: 0;
     white-space: normal;
     text-align: right;
+  }
+  .duplicates-group td[data-label="Institution"] { flex-wrap: wrap; }
+  .duplicates-group td[data-label="Institution"] .dup-figures {
+    flex-basis: 100%;
+    margin-left: 0;
+    text-align: center;
   }
   .duplicates-table td::before {
     content: attr(data-label);

@@ -582,42 +582,85 @@ def fetch_reports_for_date(reporting_date):
                 pass
 
 
-def find_duplicate_divisions(rows):
-    """Return divisions with more than one submission, each with its submissions newest-first."""
-    by_div = {}
+REPORT_COMPARE_FIELDS = (
+    "total_pastors",
+    "workers_brothers",
+    "workers_sisters",
+    "campus_brothers",
+    "campus_sisters",
+    "children_boys",
+    "children_girls",
+    "online_male",
+    "online_female",
+)
+
+
+def _clean_institution_name(value):
+    """Collapse repeated spaces without changing the submitted capitalisation."""
+    return " ".join(str(value or "").split())
+
+
+def find_duplicate_institutions(rows):
+    """Return institution-level duplicate groups for the reporting Sunday.
+
+    A duplicate is the same institution submitting more than once in the same
+    zone, region and division on the same Sunday. Names are matched ignoring
+    case and repeated spaces. The newest submission is marked as the one that
+    counts; older submissions are flagged as duplicates or revisions.
+    """
+    by_institution = {}
     for row in rows:
         zone = row.get("zone")
         region = row.get("region")
         division = row.get("division")
-        if not (zone and region and division):
+        institution = _clean_institution_name(row.get("institution_name"))
+        reporting_date = str(row.get("reporting_date") or "")
+        if not (zone and region and division and institution and reporting_date):
             continue
-        key = (zone, region, division)
-        by_div.setdefault(key, []).append(row)
+        key = (zone, region, division, reporting_date, institution.casefold())
+        by_institution.setdefault(key, []).append(row)
 
     duplicates = []
-    for (zone, region, division), subs in by_div.items():
-        if len(subs) > 1:
-            subs_sorted = sorted(
-                subs,
-                key=lambda r: (str(r.get("submitted_at") or ""), r.get("id") or 0),
-                reverse=True,
-            )
-            submissions = [
-                dict(row, is_latest=(index == 0))
-                for index, row in enumerate(subs_sorted)
-            ]
-            duplicates.append(
-                {
-                    "zone": zone,
-                    "region": region,
-                    "division": division,
-                    "count": len(subs),
-                    "duplicates_count": len(subs) - 1,
-                    "submissions": submissions,
-                }
-            )
+    for (zone, region, division, _, _), subs in by_institution.items():
+        if len(subs) < 2:
+            continue
+        subs_sorted = sorted(
+            subs,
+            key=lambda r: (str(r.get("submitted_at") or ""), r.get("id") or 0),
+            reverse=True,
+        )
+        submissions = [
+            dict(row, is_latest=(index == 0))
+            for index, row in enumerate(subs_sorted)
+        ]
+        figures = {
+            tuple(_count(row.get(field)) for field in REPORT_COMPARE_FIELDS)
+            for row in subs_sorted
+        }
+        duplicates.append(
+            {
+                "zone": zone,
+                "region": region,
+                "division": division,
+                "institution_name": _clean_institution_name(
+                    subs_sorted[0].get("institution_name")
+                ),
+                "count": len(subs_sorted),
+                "duplicates_count": len(subs_sorted) - 1,
+                "figures_match": len(figures) == 1,
+                "submissions": submissions,
+            }
+        )
 
-    duplicates.sort(key=lambda d: (-d["count"], d["zone"], d["region"], d["division"]))
+    duplicates.sort(
+        key=lambda d: (
+            -d["count"],
+            d["zone"],
+            d["region"],
+            d["division"],
+            d["institution_name"].casefold(),
+        )
+    )
     return duplicates
 
 
@@ -1073,7 +1116,7 @@ def admin():
                 fetch_reports_for_date(REPORTING_DATE.isoformat())
             )
         else:
-            duplicates = find_duplicate_divisions(
+            duplicates = find_duplicate_institutions(
                 fetch_reports_for_date(REPORTING_DATE.isoformat())
             )
     except Exception as exc:  # noqa: BLE001 - never present stale data as current
