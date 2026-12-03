@@ -347,6 +347,18 @@ def format_institution_name(value):
     return " ".join(str(value or "").split()).title()
 
 
+@app.template_filter("stamp_parts")
+def stamp_parts(value):
+    """Split a submission timestamp into printable date and time parts."""
+    if value is None:
+        return {"date": "", "time": ""}
+    if hasattr(value, "strftime"):
+        return {"date": value.strftime("%Y-%m-%d"), "time": value.strftime("%H:%M")}
+    text = str(value).strip().replace("T", " ")
+    date_part, _, time_part = text.partition(" ")
+    return {"date": date_part, "time": time_part[:5]}
+
+
 PLACEHOLDER_ADMIN_PASSWORDS = {"replace-with-a-strong-password", "changeme", "password"}
 
 
@@ -487,6 +499,35 @@ def fetch_reports(query=""):
         ]
     except Exception as exc:  # noqa: BLE001 - the route shows a clear error state
         app.logger.warning("Could not load reports: %s", exc)
+        raise
+    finally:
+        if connection is not None:
+            try:
+                connection.close()
+            except Exception:  # noqa: BLE001
+                pass
+
+
+def fetch_report_by_id(report_id):
+    """Return one report by id, or None when it does not exist."""
+    columns = ", ".join(REPORT_COLUMNS)
+    connection = None
+    try:
+        connection = get_connection()
+        cursor = connection.cursor(dictionary=True)
+        cursor.execute(
+            f"SELECT {columns} FROM attendance_reports WHERE id = %s",
+            (report_id,),
+        )
+        row = cursor.fetchone()
+        cursor.close()
+        if row is None:
+            return None
+        return dict(
+            row, institution_name=format_institution_name(row.get("institution_name"))
+        )
+    except Exception as exc:  # noqa: BLE001 - the route shows a clear error state
+        app.logger.warning("Could not load report %s: %s", report_id, exc)
         raise
     finally:
         if connection is not None:
@@ -1053,6 +1094,49 @@ def admin():
         reporting_date=REPORTING_LABEL,
         csrf_token=admin_csrf_token(),
         deleted=request.args.get("deleted") == "1",
+    )
+
+
+@app.route("/admin/reports/<int:report_id>")
+def admin_report_detail(report_id):
+    gate = require_admin()
+    if gate is not None:
+        return gate
+
+    query = request.args.get("q", "").strip()
+    try:
+        report = fetch_report_by_id(report_id)
+    except Exception as exc:  # noqa: BLE001 - surface a clean error page
+        app.logger.warning("Could not load report %s: %s", report_id, exc)
+        return Response(
+            "Could not load this report. Check the database connection and try again.",
+            status=503,
+            mimetype="text/plain",
+        )
+    if report is None:
+        return Response("Report not found.", status=404, mimetype="text/plain")
+
+    in_person = sum(
+        _count(report.get(field))
+        for field in (
+            "campus_brothers",
+            "campus_sisters",
+            "children_boys",
+            "children_girls",
+        )
+    )
+    online = _count(report.get("online_male")) + _count(report.get("online_female"))
+
+    return render_template(
+        "admin_report_detail.html",
+        tab="reports",
+        report=report,
+        query=query,
+        in_person=in_person,
+        online=online,
+        grand_total=in_person + online,
+        reporting_date=REPORTING_LABEL,
+        csrf_token=admin_csrf_token(),
     )
 
 

@@ -262,36 +262,27 @@ class AdminPagesTests(unittest.TestCase):
         self.assertIn(b"Reports", response.data)
         self.assertIn(b"Defaulters", response.data)
 
-    def test_reports_tab_shows_every_submitted_field(self):
-        values = {
-            "total_pastors": 31, "workers_brothers": 32, "workers_sisters": 33,
-            "campus_brothers": 34, "campus_sisters": 35,
-            "children_boys": 36, "children_girls": 37,
-            "online_male": 38, "online_female": 39,
-        }
-        row = dict(SAMPLE_ROW, **values)
-
-        with patch.object(attendance_app, "fetch_reports", return_value=[row]):
+    def test_reports_tab_shows_the_summary_columns(self):
+        with patch.object(attendance_app, "fetch_reports", return_value=[SAMPLE_ROW]):
             html = self.client.get("/admin").get_data(as_text=True)
 
         for label in (
-            "Pastors", "Workers brothers", "Workers sisters",
-            "Campus brothers", "Campus sisters", "Children boys",
-            "Children girls", "Online male", "Online female",
+            "Division / institution", "Location", "In person",
+            "Online", "Grand total", "Submitted", "Actions",
         ):
             with self.subTest(label=label):
                 self.assertIn(f'data-label="{label}"', html)
-        for value in values.values():
+        for value in ("Weija", "Alpha University", "Greater Accra Zone", "Kasoa"):
             with self.subTest(value=value):
-                self.assertIn(f">{value}<", html)
+                self.assertIn(value, html)
 
     def test_reports_table_cells_have_mobile_labels(self):
         with patch.object(attendance_app, "fetch_reports", return_value=[SAMPLE_ROW]):
             html = self.client.get("/admin").get_data(as_text=True)
 
         for label in (
-            "Zone", "Region", "Division", "Institution", "Date",
-            "In person", "Online", "Grand total", "Submitted", "Actions",
+            "Division / institution", "Location", "In person",
+            "Online", "Grand total", "Submitted", "Actions",
         ):
             with self.subTest(label=label):
                 self.assertIn(f'data-label="{label}"', html)
@@ -440,6 +431,19 @@ class AdminDeleteTests(unittest.TestCase):
         self.assertIn("/admin/login", response.headers["Location"])
         self.assertEqual(calls, [])
 
+    def test_reports_page_rows_have_timestamp_view_and_delete_controls(self):
+        with patch.object(attendance_app, "fetch_reports", return_value=[SAMPLE_ROW]):
+            html = self.client.get("/admin").get_data(as_text=True)
+
+        self.assertIn('class="report-stamp"', html)
+        self.assertIn('class="report-stamp-date"', html)
+        self.assertIn('class="report-stamp-time"', html)
+        self.assertIn(">2026-11-26</span>", html)
+        self.assertIn(">18:00</span>", html)
+        self.assertIn('class="admin-btn admin-btn-report-view"', html)
+        self.assertIn("/admin/reports/7", html)
+        self.assertIn('class="admin-btn admin-btn-danger delete-trigger"', html)
+
     def test_reports_page_offers_a_styled_delete_dialog_for_each_row(self):
         with patch.object(attendance_app, "fetch_reports", return_value=[SAMPLE_ROW]):
             html = self.client.get("/admin").get_data(as_text=True)
@@ -451,6 +455,76 @@ class AdminDeleteTests(unittest.TestCase):
         self.assertIn('name="csrf_token"', html)
         self.assertIn('name="q"', html)
         self.assertIn("/static/admin.js", html)
+
+    def test_report_detail_shows_every_field_and_the_location(self):
+        values = {
+            "total_pastors": 31, "workers_brothers": 32, "workers_sisters": 33,
+            "campus_brothers": 34, "campus_sisters": 35,
+            "children_boys": 36, "children_girls": 37,
+            "online_male": 38, "online_female": 39,
+        }
+        row = dict(SAMPLE_ROW, **values)
+        with patch.object(attendance_app, "fetch_report_by_id", return_value=row):
+            response = self.client.get("/admin/reports/7")
+
+        self.assertEqual(response.status_code, 200)
+        html = response.get_data(as_text=True)
+        self.assertIn("Report detail", html)
+        self.assertIn("Alpha University", html)
+        self.assertIn("Weija", html)
+        self.assertIn("Kasoa", html)
+        self.assertIn("Greater Accra Zone", html)
+        self.assertIn("2026-11-29", html)
+        self.assertIn("2026-11-26", html)
+        self.assertIn("18:00", html)
+        self.assertIn('<strong class="report-highlight-value">142</strong>', html)
+        self.assertIn('<strong class="report-highlight-value">77</strong>', html)
+        self.assertIn('<strong class="report-highlight-value">219</strong>', html)
+        labels = {
+            "total_pastors": "Pastors",
+            "workers_brothers": "Workers brothers",
+            "workers_sisters": "Workers sisters",
+            "campus_brothers": "Campus brothers",
+            "campus_sisters": "Campus sisters",
+            "children_boys": "Boys",
+            "children_girls": "Girls",
+            "online_male": "Male",
+            "online_female": "Female",
+        }
+        for field, label in labels.items():
+            with self.subTest(field=field):
+                self.assertRegex(
+                    html,
+                    rf"<dt>{re.escape(label)}</dt>\s*<dd>{values[field]}</dd>",
+                )
+        self.assertIn("/admin/reports/7/delete", html)
+
+    def test_report_detail_requires_sign_in(self):
+        self.client.post("/admin/logout")
+
+        with patch.object(
+            attendance_app, "fetch_report_by_id", return_value=dict(SAMPLE_ROW)
+        ):
+            response = self.client.get("/admin/reports/7")
+
+        self.assertEqual(response.status_code, 302)
+        self.assertIn("/admin/login", response.headers["Location"])
+
+    def test_report_detail_reports_a_missing_report(self):
+        with patch.object(attendance_app, "fetch_report_by_id", return_value=None):
+            response = self.client.get("/admin/reports/999")
+
+        self.assertEqual(response.status_code, 404)
+        self.assertIn(b"not found", response.data)
+
+    def test_report_detail_surfaces_database_failure(self):
+        with patch.object(
+            attendance_app, "fetch_report_by_id", side_effect=RuntimeError("offline")
+        ):
+            response = self.client.get("/admin/reports/7")
+
+        self.assertEqual(response.status_code, 503)
+        self.assertIn(b"Could not load", response.data)
 
     def test_delete_removes_the_selected_report_and_keeps_search(self):
         token = self.csrf_token()

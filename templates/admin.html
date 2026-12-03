@@ -18,19 +18,35 @@
 
       <div id="adminContent" data-latest-id="{{ latest_id }}">
       {% if tab == 'reports' %}
-      <section class="admin-panel" aria-labelledby="reportsHeading">
+      <section class="admin-panel reports-panel" aria-labelledby="reportsHeading">
         <div class="admin-panel-head">
           <div>
+            <p class="admin-kicker">Incoming submissions</p>
             <h2 id="reportsHeading">Submitted reports</h2>
             <p>{{ rows|length }} shown · Newest first</p>
           </div>
           <div class="admin-tools">
             <form class="admin-search" method="get" action="{{ url_for('admin') }}">
               <input type="search" name="q" value="{{ query }}" placeholder="Search zone, region or division" aria-label="Search reports" />
-              <button type="submit" class="admin-btn admin-btn-quiet">Search</button>
+              <button type="submit" class="admin-btn admin-btn-search">Search</button>
             </form>
             <a class="admin-btn admin-btn-accent" href="{{ url_for('admin_export', q=query) }}">Export CSV</a>
           </div>
+        </div>
+
+        <div class="report-summary" aria-label="Report summary">
+          <span class="report-summary-chip">
+            <span class="report-summary-label">Submissions</span>
+            <strong>{{ rows|length }}</strong>
+          </span>
+          <span class="report-summary-chip">
+            <span class="report-summary-label">Reporting Sunday</span>
+            <strong>{{ reporting_date }}</strong>
+          </span>
+          <span class="report-summary-chip report-summary-chip-quiet">
+            <span class="report-summary-label">Sorted</span>
+            <strong>Newest first</strong>
+          </span>
         </div>
 
         {% if deleted %}
@@ -43,24 +59,21 @@
 
         {% if rows %}
         <div class="admin-table-wrap">
-          <table class="admin-table">
+          <table class="admin-table reports-table">
+            <colgroup>
+              <col class="reports-col-entry" />
+              <col class="reports-col-location" />
+              <col class="reports-col-number" />
+              <col class="reports-col-number" />
+              <col class="reports-col-total" />
+              <col class="reports-col-stamp" />
+              <col class="reports-col-actions" />
+            </colgroup>
             <thead>
               <tr>
-                <th scope="col">Zone</th>
-                <th scope="col">Region</th>
-                <th scope="col">Division</th>
-                <th scope="col">Institution</th>
-                <th scope="col">Date</th>
-                <th scope="col" class="numeric">Pastors</th>
-                <th scope="col" class="numeric">Workers brothers</th>
-                <th scope="col" class="numeric">Workers sisters</th>
-                <th scope="col" class="numeric">Campus brothers</th>
-                <th scope="col" class="numeric">Campus sisters</th>
-                <th scope="col" class="numeric">Children boys</th>
-                <th scope="col" class="numeric">Children girls</th>
+                <th scope="col">Division / institution</th>
+                <th scope="col">Location</th>
                 <th scope="col" class="numeric">In person</th>
-                <th scope="col" class="numeric">Online male</th>
-                <th scope="col" class="numeric">Online female</th>
                 <th scope="col" class="numeric">Online</th>
                 <th scope="col" class="numeric">Grand total</th>
                 <th scope="col">Submitted</th>
@@ -71,27 +84,36 @@
               {% for row in rows %}
               {% set in_person = row['children_boys'] + row['children_girls'] + row['campus_brothers'] + row['campus_sisters'] %}
               {% set online = row['online_male'] + row['online_female'] %}
+              {% set stamp = row['submitted_at'] | stamp_parts %}
               <tr>
-                <td data-label="Zone">{{ row['zone'] }}</td>
-                <td data-label="Region">{{ row['region'] }}</td>
-                <td data-label="Division"><strong>{{ row['division'] }}</strong></td>
-                <td data-label="Institution">{{ row['institution_name'] }}</td>
-                <td data-label="Date">{{ row['reporting_date'] }}</td>
-                <td class="numeric" data-label="Pastors">{{ row['total_pastors'] }}</td>
-                <td class="numeric" data-label="Workers brothers">{{ row['workers_brothers'] }}</td>
-                <td class="numeric" data-label="Workers sisters">{{ row['workers_sisters'] }}</td>
-                <td class="numeric" data-label="Campus brothers">{{ row['campus_brothers'] }}</td>
-                <td class="numeric" data-label="Campus sisters">{{ row['campus_sisters'] }}</td>
-                <td class="numeric" data-label="Children boys">{{ row['children_boys'] }}</td>
-                <td class="numeric" data-label="Children girls">{{ row['children_girls'] }}</td>
+                <td class="report-entry-cell" data-label="Division / institution">
+                  <span class="report-entry-division">{{ row['division'] }}</span>
+                  <span class="report-entry-institution">{{ row['institution_name'] }}</span>
+                </td>
+                <td data-label="Location">
+                  <span class="report-entry-zone">{{ row['zone'] }}</span>
+                  <span class="report-entry-region">{{ row['region'] }}</span>
+                </td>
                 <td class="numeric" data-label="In person">{{ in_person }}</td>
-                <td class="numeric" data-label="Online male">{{ row['online_male'] }}</td>
-                <td class="numeric" data-label="Online female">{{ row['online_female'] }}</td>
                 <td class="numeric" data-label="Online">{{ online }}</td>
                 <td class="numeric total" data-label="Grand total">{{ in_person + online }}</td>
-                <td data-label="Submitted">{{ row['submitted_at'] }}</td>
+                <td data-label="Submitted">
+                  <span class="report-stamp">
+                    <span class="report-stamp-date">{{ stamp.date }}</span>
+                    <span class="report-stamp-time">{{ stamp.time }}</span>
+                  </span>
+                </td>
                 <td class="actions" data-label="Actions">
-                  <button type="button" class="admin-btn admin-btn-danger delete-trigger" data-delete-action="{{ url_for('admin_delete_report', report_id=row['id']) }}" data-delete-label="{{ row['division'] }}" aria-haspopup="dialog">Delete</button>
+                  <div class="report-actions">
+                    <a class="admin-btn admin-btn-report-view" href="{{ url_for('admin_report_detail', report_id=row['id'], q=query) }}" aria-label="View report for {{ row['division'] }}">
+                      <svg class="report-action-icon" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" focusable="false"><path d="M2.5 12S6 6.5 12 6.5 21.5 12 21.5 12 18 17.5 12 17.5 2.5 12 2.5 12Z" fill="none" stroke="currentColor" stroke-width="1.7" /><circle cx="12" cy="12" r="2.4" fill="none" stroke="currentColor" stroke-width="1.7" /></svg>
+                      View
+                    </a>
+                    <button type="button" class="admin-btn admin-btn-danger delete-trigger" data-delete-action="{{ url_for('admin_delete_report', report_id=row['id']) }}" data-delete-label="{{ row['division'] }}" aria-haspopup="dialog">
+                      <svg class="report-action-icon" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" focusable="false"><path d="M4 7h16M9 7V5.5h6V7m-8 0 .8 12.5h8.4L17 7M10 10.5v6M14 10.5v6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                      Delete
+                    </button>
+                  </div>
                 </td>
               </tr>
               {% endfor %}
